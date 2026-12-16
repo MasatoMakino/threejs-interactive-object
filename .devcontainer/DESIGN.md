@@ -6,7 +6,7 @@ The container runs third-party package code. The configuration keeps that code a
 
 The container mounts `.git`, `.devcontainer`, `.github`, `.claude`, `.vscode`, `CLAUDE.md`, and `AGENTS.md` read-only. The host runs or loads these files (git hooks, git config, the container configuration, CI workflows, agent settings and instructions, editor tasks and settings). The workspace stays writable for `npm install` and for the `biome check --write` pre-commit hook.
 
-When the repository has `.npmrc`, the container also mounts it read-only: the host `npm` reads it, and it can hold tokens. A repository without `.npmrc` has no such line, because a bind mount needs its source. A single-file bind mount keeps the inode that it mounted, so the container sees a host edit that replaces the file only after the container is recreated.
+When the repository has `.npmrc`, the container also mounts it read-only: the host `npm` reads it, and it can hold tokens. A repository without `.npmrc` has no such line, because a bind mount needs its source. On macOS VM runtimes, a host edit that replaces a single-file mount (`.npmrc`, `CLAUDE.md`, `AGENTS.md`), such as an atomic save or `git switch`, detaches the mount, and package code can write the file. The pre-commit hook recreates the container when a mount is missing.
 
 ## npm settings
 
