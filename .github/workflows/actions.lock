@@ -5,17 +5,17 @@ version: 'v0.0.3'
 workflows:
     '.github/workflows/ci.yml':
         - 'actions/checkout@v6.0.2'
-        - 'actions/setup-node@v6.3.0'
+        - 'actions/setup-node@v7.2.0'
         - 'pnpm/action-setup@v6.1.1'
     '.github/workflows/coverage-report.yml':
         - 'actions/checkout@v6.0.2'
-        - 'actions/setup-node@v6.3.0'
+        - 'actions/setup-node@v7.2.0'
         - 'davelosert/vitest-coverage-report-action@v2.9.3'
         - 'pnpm/action-setup@v6.1.1'
     '.github/workflows/gh-pages.yml':
         - 'actions/checkout@v6.0.2'
         - 'actions/deploy-pages@v4.0.5'
-        - 'actions/setup-node@v6.3.0'
+        - 'actions/setup-node@v7.2.0'
         - 'actions/upload-pages-artifact@v4.0.0'
         - 'pnpm/action-setup@v6.1.1'
     '.github/workflows/npm_publish.yml':
@@ -50,11 +50,6 @@ dependencies:
         commit: 'sha1-9000827ccba6bdab643e8b6fd33ac0654aef8333'
         owner_id: 44036562
         repo_id: 192626254
-    'actions/setup-node@v6.3.0':
-        ref: 'v6.3.0'
-        commit: 'sha1-53b83947a5a98c8d113130e565377fae1a50d02f'
-        owner_id: 44036562
-        repo_id: 189476904
     'actions/setup-node@v7.2.0':
         ref: 'v7.2.0'
         commit: 'sha1-8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce'
