@@ -37,7 +37,7 @@
     "@masatomakino/gulptask-demo-page": "^0.10.0",
     "@types/three": "^0.183.0",
     "@vitest/browser": "*",
-    "@vitest/coverage-istanbul": "^3.0.2",
+    "@vitest/coverage-istanbul": "^4.1.8",
     "browser-sync": "^3.0.2",
     "three": "^0.183.0",
     "typedoc": "^0.28.0",
