@@ -35,10 +35,10 @@
     "@biomejs/biome": "2.4.7",
     "@masatomakino/demo-showcase": "^0.1.4",
     "@masatomakino/fake-mouse-event": "^0.2.0",
-    "@types/three": "^0.183.0",
+    "@types/three": "^0.187.0",
     "@vitest/browser-webdriverio": "5.0.0",
     "@vitest/coverage-istanbul": "5.1.2",
-    "three": "^0.183.0",
+    "three": "^0.187.0",
     "typescript": "^5.3.3",
     "vitest": "5.1.2",
     "webdriverio": "^10.2.0"
