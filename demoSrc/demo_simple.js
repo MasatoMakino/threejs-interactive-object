@@ -20,6 +20,9 @@ import {
   RadioButtonMesh,
   StateMaterialSet,
 } from "../esm/index.js";
+import btn01Url from "./btn045_01.png";
+import btn02Url from "./btn045_02.png";
+import btn03Url from "./btn045_03.png";
 
 const W = 1280;
 const H = 900;
@@ -103,12 +106,12 @@ const getMeshMaterial = (opacity, color) => {
  */
 const getSpriteMaterialSet = () => {
   return new StateMaterialSet({
-    normal: getSpriteMaterial("./btn045_01.png", 1.0),
-    over: getSpriteMaterial("./btn045_02.png", 1.0),
-    down: getSpriteMaterial("./btn045_03.png", 1.0),
-    normalSelect: getSpriteMaterial("./btn045_01.png", 0.5),
-    overSelect: getSpriteMaterial("./btn045_02.png", 0.5),
-    downSelect: getSpriteMaterial("./btn045_03.png", 0.5),
+    normal: getSpriteMaterial(btn01Url, 1.0),
+    over: getSpriteMaterial(btn02Url, 1.0),
+    down: getSpriteMaterial(btn03Url, 1.0),
+    normalSelect: getSpriteMaterial(btn01Url, 0.5),
+    overSelect: getSpriteMaterial(btn02Url, 0.5),
+    downSelect: getSpriteMaterial(btn03Url, 0.5),
   });
 };
 
