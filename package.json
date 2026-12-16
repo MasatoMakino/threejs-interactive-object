@@ -42,6 +42,7 @@
     "three": "^0.183.0",
     "typedoc": "^0.28.0",
     "typescript": "^5.3.3",
+    "vitest": "3.2.4",
     "webdriverio": "^9.0.1"
   },
   "scripts": {
@@ -49,13 +50,13 @@
     "test:watch": "vitest --watch",
     "coverage": "vitest --coverage --run",
     "pre-commit": "biome check --write --no-errors-on-unmatched --files-ignore-unknown=true",
-    "start:dev": "npm run server & npm run watch:tsc & npm run watch:demo",
-    "build": "npm run buildTS && npm run demo && npm run typedocs",
-    "demo": "npx @masatomakino/gulptask-demo-page --body '<canvas id=\"webgl-canvas\"></canvas>' --compileModule es2020",
+    "start:dev": "pnpm run server & pnpm run watch:tsc & pnpm run watch:demo",
+    "build": "pnpm run buildTS && pnpm run demo && pnpm run typedocs",
+    "demo": "gulptask-demo-page --body '<canvas id=\"webgl-canvas\"></canvas>' --compileModule es2020",
     "buildTS": "tsc",
-    "typedocs": "npx typedoc --out ./docs/api src/index.ts",
+    "typedocs": "typedoc --out ./docs/api src/index.ts",
     "server": "browser-sync ./docs/demo -w --port 3000 --no-ui --no-open",
-    "watch:demo": "npm run demo -- -W",
+    "watch:demo": "pnpm run demo -W",
     "watch:tsc": "tsc -W --incremental"
   },
   "description": "Mouse interactive objects for three.js",
@@ -69,5 +70,6 @@
   },
   "dependencies": {
     "eventemitter3": "^5.0.1"
-  }
+  },
+  "packageManager": "pnpm@12.16.1"
 }
