@@ -1,10 +1,10 @@
-# CLAUDE.md Fragments Directory
+# AGENTS.md Fragments Directory
 
-This directory implements a modular fragment management system for CLAUDE.md using Claude Code's @import functionality.
+This directory implements a modular fragment management system for AGENTS.md using Claude Code's @import functionality.
 
 ## Purpose
 
-- **Modularization**: Split large CLAUDE.md into logical, manageable sections
+- **Modularization**: Split large AGENTS.md into logical, manageable sections
 - **Maintainability**: Enable independent editing and updates of individual sections
 - **Reusability**: Provide universal content applicable across different projects
 - **Context Integration**: Allow Claude Code to retrieve related information in a single file read
@@ -13,7 +13,7 @@ This directory implements a modular fragment management system for CLAUDE.md usi
 
 ### Import Syntax
 
-Reference from main CLAUDE.md:
+Reference from main AGENTS.md:
 ```markdown
 ## Section Name
 @.claude/fragments/category/filename.md
