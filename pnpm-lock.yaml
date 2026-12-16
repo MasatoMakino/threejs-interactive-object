@@ -180,8 +180,8 @@ importers:
         specifier: ^0.1.4
         version: 0.1.4(@types/node@22.20.7)(jiti@2.6.1)
       '@masatomakino/fake-mouse-event':
-        specifier: ^0.2.0
-        version: 0.2.1
+        specifier: ^0.3.0
+        version: 0.3.0
       '@types/three':
         specifier: ^0.187.0
         version: 0.187.0
@@ -314,8 +314,8 @@ packages:
     engines: {node: '>=22.0.0'}
     hasBin: true
 
-  '@masatomakino/fake-mouse-event@0.2.1':
-    resolution: {integrity: sha512-hVwrWRTWvUCJg7bAXIFpQoXagGmTkJUt75w/DiZj90JJDVwPYGVPLGz2SRLBy5pRssslKxpfHaTlPNDYR7YFow==}
+  '@masatomakino/fake-mouse-event@0.3.0':
+    resolution: {integrity: sha512-Th2ob+0RCMBgy7wVEUdlzTiwaDs5pvqPspV3jnCBMCmGaamXv/bwpcewH9LH0PySirHSLmT/lNZi0OZWbUG9rg==}
 
   '@masatomakino/raf-ticker@0.6.4':
     resolution: {integrity: sha512-D5vGV0rb6ZK7AHO0YK8shZMANKOVZdUeYiH1SIzQXR0KCrvOrajkf40nFpxgaHKJifEwGRbF0pB35vk5MdU4zw==}
@@ -1539,7 +1539,7 @@ snapshots:
       - tsx
       - yaml
 
-  '@masatomakino/fake-mouse-event@0.2.1': {}
+  '@masatomakino/fake-mouse-event@0.3.0': {}
 
   '@masatomakino/raf-ticker@0.6.4':
     dependencies:
