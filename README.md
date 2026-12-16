@@ -2,10 +2,9 @@
 
 Pointer interactive objects for three.js
 
+[![npm version](https://img.shields.io/npm/v/@masatomakino/threejs-interactive-object.svg?style=flat)](https://www.npmjs.com/package/@masatomakino/threejs-interactive-object)
 [![MIT License](http://img.shields.io/badge/license-MIT-blue.svg?style=flat)](LICENSE)
 [![CI](https://github.com/MasatoMakino/threejs-interactive-object/actions/workflows/ci.yml/badge.svg)](https://github.com/MasatoMakino/threejs-interactive-object/actions/workflows/ci.yml)
-
-[![ReadMe Card](https://github-readme-stats.vercel.app/api/pin/?username=MasatoMakino&repo=threejs-interactive-object)](https://github.com/MasatoMakino/threejs-interactive-object)
 
 ## Overview
 
