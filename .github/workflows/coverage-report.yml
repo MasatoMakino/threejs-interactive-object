@@ -24,7 +24,7 @@ jobs:
         run: npm ci
 
       - name: Run tests with coverage
-        run: npm run coverage:ci
+        run: npm run coverage
 
       - name: Report Coverage
         uses: davelosert/vitest-coverage-report-action@v2.9.3
