@@ -28,4 +28,4 @@ jobs:
       - run: npx tsc --noEmit
       - name: Run Biome
         run: npx biome ci .
-      - run: npm run test:ci
+      - run: npm run test
