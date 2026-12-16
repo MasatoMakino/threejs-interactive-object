@@ -76,3 +76,14 @@ __test__/__screenshots__/
 
 # 1Password plugin configuration (temporary, directory scope only)
 .op/
+
+# AI agent harness files
+**/.claude/**/*.local.*
+CLAUDE.local.md
+**/.devin/**/*.local.*
+AGENTS.local.md
+**/.qwen/**/*.local.*
+AGENTS.override.md
+.aider.chat.history.md
+.aider.input.history
+.aider.llm.history
