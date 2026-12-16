@@ -808,6 +808,8 @@ export class MouseEventManager {
    * - The recursive flag is passed directly to Three.js Raycaster.intersectObjects()
    * - Filtering preserves Z-order (closest to farthest) for proper event processing
    * - ViewPortUtil handles multi-viewport coordinate transformations when applicable
+   * - Returns an empty array without raycasting when the normalized coordinates are not
+   *   finite (NaN or Infinity). Three.js r186 and later report hits for a ray with a NaN direction
    *
    * @see {@link ViewPortUtil.convertToMousePosition} - Coordinate conversion
    * @see {@link targets} - Configured objects for intersection testing
@@ -822,6 +824,9 @@ export class MouseEventManager {
       this.viewport,
       this.mouse,
     );
+    if (!Number.isFinite(this.mouse.x) || !Number.isFinite(this.mouse.y)) {
+      return [];
+    }
     this.raycaster.setFromCamera(this.mouse, this.camera);
     const intersects = this.raycaster.intersectObjects(
       this.targets,
