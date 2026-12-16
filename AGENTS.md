@@ -42,7 +42,7 @@ devcontainer up --workspace-folder .
 - The pre-commit git hook runs `npm run pre-commit` in the DevContainer of the working tree
 
 ### Container Details
-- **Image**: Node 26 (bookworm-slim) with the Debian Chromium and ChromeDriver
+- **Image**: Node 24 (bookworm-slim) with the Debian Chromium and ChromeDriver
 - **Container Name**: `threejs-interactive-object-npm-runner-<devcontainerId>`
 - **Ports**: 3000 (Dev Server), mapped to a random host port on `127.0.0.1`. Find it with `docker port <container> 3000`
 - **Firewall**: Outbound traffic goes only to the npm registry. See `.devcontainer/DESIGN.md`
