@@ -18,12 +18,14 @@ This project uses DevContainer for isolated npm execution to prevent supply chai
 #### Executing Commands
 - `devcontainer exec --workspace-folder . <command>` - Execute command in container
 
+Each git worktree has its own DevContainer. In a new worktree, run `devcontainer up --workspace-folder .` once before the other commands. See `.devcontainer/DESIGN.md` for the worktree removal commands.
+
 #### Restarting Container
 **Important**: Always use this procedure to restart the container. Using `docker start` alone will not apply DevContainer configuration (e.g., `--shm-size=2g`).
 
 ```bash
-# 1. Stop the container
-docker stop threejs-interactive-object-npm-runner
+# 1. Stop the container (the devcontainer CLI labels it with the folder path)
+docker stop $(docker ps -q --filter "label=devcontainer.local_folder=$(pwd)")
 
 # 2. Start with DevContainer configuration
 devcontainer up --workspace-folder .
@@ -37,12 +39,13 @@ devcontainer up --workspace-folder .
 ### Important Policy
 - **Host OS npm/npx execution is prohibited** for security isolation
 - All npm/npx commands must be executed through `devcontainer exec`
-- Git hooks automatically use devcontainer for code quality checks
+- The pre-commit git hook runs `npm run pre-commit` in the DevContainer of the working tree
 
 ### Container Details
-- **Image**: Node 22 (bookworm-slim) with Chrome and xvfb
-- **Container Name**: `threejs-interactive-object-npm-runner`
-- **Ports**: 3000 (Dev Server), 3001 (Dev Server UI)
+- **Image**: Node 26 (bookworm-slim) with the Debian Chromium and ChromeDriver
+- **Container Name**: `threejs-interactive-object-npm-runner-<devcontainerId>`
+- **Ports**: 3000 (Dev Server), mapped to a random host port on `127.0.0.1`. Find it with `docker port <container> 3000`
+- **Firewall**: Outbound traffic goes only to the npm registry. See `.devcontainer/DESIGN.md`
 
 ## Development Commands
 
@@ -55,11 +58,9 @@ devcontainer up --workspace-folder .
 - `devcontainer exec --workspace-folder . npm run watch:demo` - Demo page generation in watch mode
 
 ### Testing
-- `devcontainer exec --workspace-folder . npm run test:ci` - Run all tests with virtual display (for DevContainer/CI)
-- `devcontainer exec --workspace-folder . npm run test:watch:ci` - Run tests in watch mode with virtual display
-- `devcontainer exec --workspace-folder . npm run coverage:ci` - Generate comprehensive test coverage report with virtual display
-
-> **Important**: Always use commands with `:ci` suffix in DevContainer (`test:ci`, `test:watch:ci`, `coverage:ci`). Commands without `:ci` suffix are kept only for backward compatibility and should not be used.
+- `devcontainer exec --workspace-folder . npm run test` - Run all tests in headless Chromium
+- `devcontainer exec --workspace-folder . npm run test:watch` - Run tests in watch mode
+- `devcontainer exec --workspace-folder . npm run coverage` - Generate comprehensive test coverage report
 
 ### Code Quality
 - `devcontainer exec --workspace-folder . npx biome check` - Run linter and formatter
@@ -246,7 +247,7 @@ This project operates within TypeScript's type safety guarantees and standard br
 - Biome for linting/formatting (replaces ESLint/Prettier)
 - Vitest for testing with browser automation
 - TypeDoc for API documentation generation
-- Custom git hooks with DevContainer integration for pre-commit/pre-push checks
+- A pre-commit git hook that formats and lints the staged files in the DevContainer. Each clone installs it in `.git/hooks/`. CI runs the full lint and the tests on each PR
 
 ## Git Branch Strategy
 
@@ -296,7 +297,7 @@ This project enforces strict branch protection on the `main` branch:
 - Status checks required: CI workflows must pass before merging:
   - `TypeScript compilation` - Validates code compiles without errors (`npx tsc --noEmit`)
   - `Code quality checks` - Ensures code style and quality standards (`npx biome ci .`)
-  - `Test suite execution` - Verifies all tests pass (`npm run test:ci`)
+  - `Test suite execution` - Verifies all tests pass (`npm run test`)
 - Admin enforcement: Branch protection rules apply to all users including admins
 
 ### Key Principles

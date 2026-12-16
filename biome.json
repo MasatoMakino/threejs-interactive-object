@@ -7,7 +7,16 @@
     "defaultBranch": "main"
   },
   "files": {
-    "ignoreUnknown": true
+    "ignoreUnknown": true,
+    "includes": [
+      "**",
+      "!**/.devcontainer",
+      "!**/.github",
+      "!**/.claude",
+      "!**/.vscode",
+      "!**/CLAUDE.md",
+      "!**/AGENTS.md"
+    ]
   },
   "formatter": {
     "enabled": true,
