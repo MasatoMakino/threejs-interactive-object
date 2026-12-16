@@ -72,7 +72,7 @@ esm/
 .local-note/
 
 # Vitest debug screenshots (environment-dependent temporary files)
-__test__/__screenshots__/
+.vitest/
 
 # 1Password plugin configuration (temporary, directory scope only)
 .op/

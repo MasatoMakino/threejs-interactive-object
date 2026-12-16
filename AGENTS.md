@@ -139,7 +139,7 @@ Functions like `convertToClickableMesh()` allow converting existing Three.js mes
 - `src/` - Source TypeScript files
 - `esm/` - Compiled ES modules (build output)
 - `__test__/` - Vitest test files with browser automation
-  - `__test__/__screenshots__/` - **GIT-IGNORED** debug screenshots (captured on test failures)
+- `.vitest/` - **GIT-IGNORED** debug screenshots (captured on test failures)
 - `coverage/` - **AUTO-GENERATED** test coverage reports (Istanbul provider)
 - `docs/` - **AUTO-GENERATED** documentation and demo pages (**DO NOT EDIT**)
 - `demoSrc/` - Demo assets and source files
@@ -199,7 +199,7 @@ This project implements a comprehensive browser-based testing strategy with **25
 
 **Debug Screenshots** (Git-ignored)
 - Automatic screenshot capture on test failures for debugging
-- Screenshots stored in `__test__/__screenshots__/` (environment-dependent, not version-controlled)
+- Screenshots stored in `.vitest/attachments/` (environment-dependent, not version-controlled)
 - Used for manual debugging of visual rendering issues, not automated validation
 
 ### Performance & Throttling Tests
