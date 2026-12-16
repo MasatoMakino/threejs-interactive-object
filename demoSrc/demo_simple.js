@@ -19,7 +19,7 @@ import {
   RadioButtonManager,
   RadioButtonMesh,
   StateMaterialSet,
-} from "../esm/index.js";
+} from "../src/index.ts";
 import btn01Url from "./btn045_01.png";
 import btn02Url from "./btn045_02.png";
 import btn03Url from "./btn045_03.png";
