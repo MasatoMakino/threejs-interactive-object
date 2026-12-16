@@ -52,7 +52,7 @@ devcontainer up --workspace-folder .
 ### Build and Development
 - `devcontainer exec --workspace-folder . pnpm run build` - Full build: TypeScript compilation and demo generation
 - `devcontainer exec --workspace-folder . pnpm run buildTS` - TypeScript compilation only
-- `devcontainer exec --workspace-folder . pnpm run start:dev` - Start comprehensive development environment (runs the demo dev server and TypeScript watch in parallel)
+- `devcontainer exec --workspace-folder . pnpm run start:dev` - Start the demo dev server. The demo imports `src/` directly, so the server reloads on a source change without a TypeScript build
 - `devcontainer exec --workspace-folder . pnpm run server` - Start the demo-showcase (Vite) dev server for demo pages with hot reload
 - `devcontainer exec --workspace-folder . pnpm run watch:tsc` - TypeScript compilation in watch mode with incremental builds
 

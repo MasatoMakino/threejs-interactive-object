@@ -49,7 +49,7 @@
     "coverage": "vitest --coverage --run",
     "lint": "biome check .",
     "pre-commit": "biome check --write --no-errors-on-unmatched --files-ignore-unknown=true",
-    "start:dev": "pnpm run server & pnpm run watch:tsc",
+    "start:dev": "pnpm run server",
     "build": "pnpm run buildTS && pnpm run demo",
     "demo": "demo-showcase build --distDir ./docs/demo --body '<canvas id=\"webgl-canvas\"></canvas>'",
     "buildTS": "tsc",
