@@ -40,7 +40,6 @@
     "@vitest/coverage-istanbul": "5.1.2",
     "browser-sync": "^3.0.2",
     "three": "^0.183.0",
-    "typedoc": "^0.28.0",
     "typescript": "^5.3.3",
     "vitest": "5.1.2",
     "webdriverio": "^10.2.0"
@@ -52,10 +51,9 @@
     "lint": "biome check .",
     "pre-commit": "biome check --write --no-errors-on-unmatched --files-ignore-unknown=true",
     "start:dev": "pnpm run server & pnpm run watch:tsc & pnpm run watch:demo",
-    "build": "pnpm run buildTS && pnpm run demo && pnpm run typedocs",
+    "build": "pnpm run buildTS && pnpm run demo",
     "demo": "gulptask-demo-page --body '<canvas id=\"webgl-canvas\"></canvas>' --compileModule es2020",
     "buildTS": "tsc",
-    "typedocs": "typedoc --out ./docs/api src/index.ts",
     "server": "browser-sync ./docs/demo -w --port 3000 --no-ui --no-open",
     "watch:demo": "pnpm run demo -W",
     "watch:tsc": "tsc -W --incremental"
