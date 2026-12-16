@@ -26,6 +26,9 @@ export default defineConfig({
           ...(chromedriverBinary && {
             "wdio:chromedriverOptions": { binary: chromedriverBinary },
           }),
+          // The provider switches to the test iframe with `switchFrame`, which WebdriverIO 10
+          // removed for BiDi sessions. Remove this when the provider switches frames in BiDi.
+          "wdio:enforceWebDriverClassic": true,
         },
       }),
       headless: true,
