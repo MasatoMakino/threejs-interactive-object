@@ -12,6 +12,8 @@ on:
 jobs:
   jest:
     runs-on: ubuntu-22.04
+    permissions:
+      contents: read
 
     strategy:
       matrix:
@@ -19,13 +21,16 @@ jobs:
 
     steps:
       - uses: actions/checkout@v6.0.2
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@v6.1.1
       - name: Use Node.js ${{ matrix.node-version }}
         uses: actions/setup-node@v6.3.0
         with:
           node-version: ${{ matrix.node-version }}
-          cache: "npm"
-      - run: npm ci
-      - run: npx tsc --noEmit
+          cache: "pnpm"
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm exec tsc --noEmit
       - name: Run Biome
-        run: npx biome ci .
-      - run: npm run test
+        run: pnpm exec biome ci .
+      - run: pnpm run test
