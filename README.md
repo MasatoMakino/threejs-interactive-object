@@ -284,8 +284,6 @@ function animate() {
 animate();
 ```
 
-For detailed API documentation, visit: [API Documents](https://masatomakino.github.io/threejs-interactive-object/api/)
-
 ## Requirements
 
 - Three.js (>= 0.126.0)
