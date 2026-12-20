@@ -54,21 +54,24 @@ describe("ClickableMesh", () => {
     clickable.interactionHandler.alpha = 0.5;
     expect(
       (
-        clickable.interactionHandler.materialSet?.normal
-          .material as MeshBasicMaterial
-      ).opacity,
+        clickable.interactionHandler.materialSet?.normal.material as
+          | MeshBasicMaterial
+          | undefined
+      )?.opacity,
     ).toBe(0.3);
     expect(
       (
-        clickable.interactionHandler.materialSet?.over
-          .material as MeshBasicMaterial
-      ).opacity,
+        clickable.interactionHandler.materialSet?.over.material as
+          | MeshBasicMaterial
+          | undefined
+      )?.opacity,
     ).toBe(0.4);
     expect(
       (
-        clickable.interactionHandler.materialSet?.down
-          .material as MeshBasicMaterial
-      ).opacity,
+        clickable.interactionHandler.materialSet?.down.material as
+          | MeshBasicMaterial
+          | undefined
+      )?.opacity,
     ).toBe(0.5);
   });
 });

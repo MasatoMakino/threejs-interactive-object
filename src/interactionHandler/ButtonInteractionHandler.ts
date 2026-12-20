@@ -41,9 +41,7 @@ import { createThreeMouseEvent } from "../ThreeMouseEventUtil.js";
  * @public
  */
 export type ClickableView<Value> =
-  | ClickableMesh<Value>
-  | ClickableSprite<Value>
-  | ClickableGroup<Value>;
+  ClickableMesh<Value> | ClickableSprite<Value> | ClickableGroup<Value>;
 
 /**
  * Configuration parameters for creating a ButtonInteractionHandler instance.
