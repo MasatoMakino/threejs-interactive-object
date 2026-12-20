@@ -1,8 +1,8 @@
 minimumReleaseAge: 10080
 trustPolicy: no-downgrade
 trustPolicyExclude:
-  - 'undici-types@6.21.0'
-  - 'ua-parser-js@1.0.41'
+  - "undici-types@6.21.0"
+  - "ua-parser-js@1.0.41"
 allowBuilds:
   edgedriver: false
   geckodriver: false

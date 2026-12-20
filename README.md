@@ -15,13 +15,16 @@ This module enables the creation of interactive objects by simply specifying an 
 ## Features
 
 ### Interactive Object Types
+
 - `ClickableMesh` / `ClickableSprite` - Simple button functionality responding to taps and clicks
 - `CheckBoxMesh` / `CheckBoxSprite` - Toggle objects with individual selection states
 - `RadioButtonMesh` / `RadioButtonSprite` - Mutually exclusive selection within groups
 - `ClickableGroup` - Container class for monitoring child object interactions
 
 ### State-based Material Management
+
 `StateMaterialSet` provides comprehensive material management for interactive states:
+
 - **Seven interaction states**: normal, over, down, disable, normalSelect, overSelect, downSelect
 - **Automatic state switching**: Materials change automatically based on pointer interactions
 - **Fallback support**: Unspecified states automatically use normal material
@@ -29,11 +32,14 @@ This module enables the creation of interactive objects by simply specifying an 
 - **Multi-material support**: Handles both single materials and material arrays
 
 ### Performance Optimization
+
 The library offers two search modes for performance optimization:
+
 - **Auto-detection mode**: Searches all Object3D instances in the scene (easier management)
 - **Registration mode**: Searches only user-registered objects (optimized performance for fixed UI elements)
 
 ### Cross-platform Support
+
 - Works on any platform where Three.js operates
 - Supports desktop browsers and mobile touch devices
 - Single-touch interaction support (multi-touch and gestures are currently not supported)
@@ -63,9 +69,15 @@ import {
   MouseEventManager,
   ClickableMesh,
   StateMaterialSet,
-  ThreeMouseEvent
+  ThreeMouseEvent,
 } from "@masatomakino/threejs-interactive-object";
-import { Scene, PerspectiveCamera, WebGLRenderer, BoxGeometry, MeshBasicMaterial } from "three";
+import {
+  Scene,
+  PerspectiveCamera,
+  WebGLRenderer,
+  BoxGeometry,
+  MeshBasicMaterial,
+} from "three";
 ```
 
 #### 2. Initialize MouseEventManager
@@ -75,7 +87,12 @@ The `MouseEventManager` serves as the central event dispatcher that handles poin
 ```typescript
 // Set up your Three.js scene
 const scene = new Scene();
-const camera = new PerspectiveCamera(75, window.innerWidth / window.innerHeight, 0.1, 1000);
+const camera = new PerspectiveCamera(
+  75,
+  window.innerWidth / window.innerHeight,
+  0.1,
+  1000,
+);
 const renderer = new WebGLRenderer();
 const canvas = renderer.domElement;
 
@@ -89,10 +106,10 @@ Use `StateMaterialSet` to define visual states for different interaction phases:
 
 ```typescript
 const materials = new StateMaterialSet({
-  normal: new MeshBasicMaterial({ color: 0x0000ff, transparent: true }),      // Default state
-  over: new MeshBasicMaterial({ color: 0x00ff00, transparent: true }),        // Hover state
-  down: new MeshBasicMaterial({ color: 0xff0000, transparent: true }),        // Pressed state
-  disable: new MeshBasicMaterial({ color: 0x666666, transparent: true })      // Disabled state
+  normal: new MeshBasicMaterial({ color: 0x0000ff, transparent: true }), // Default state
+  over: new MeshBasicMaterial({ color: 0x00ff00, transparent: true }), // Hover state
+  down: new MeshBasicMaterial({ color: 0xff0000, transparent: true }), // Pressed state
+  disable: new MeshBasicMaterial({ color: 0x666666, transparent: true }), // Disabled state
 });
 ```
 
@@ -102,15 +119,15 @@ const materials = new StateMaterialSet({
 // Create a basic clickable button
 const button = new ClickableMesh({
   geo: new BoxGeometry(2, 1, 0.5),
-  material: materials
+  material: materials,
 });
 
 // Add to scene
 scene.add(button);
 
 // Handle click events
-button.interactionHandler.on('click', (event: ThreeMouseEvent) => {
-  console.log('Button clicked!', event);
+button.interactionHandler.on("click", (event: ThreeMouseEvent) => {
+  console.log("Button clicked!", event);
 });
 ```
 
@@ -123,11 +140,11 @@ For simple button functionality with click, hover, and press states:
 ```typescript
 const clickButton = new ClickableMesh({
   geo: new BoxGeometry(2, 1, 0.5),
-  material: materials
+  material: materials,
 });
 
 clickButton.interactionHandler.value = "save-button";
-clickButton.interactionHandler.on('click', (e) => {
+clickButton.interactionHandler.on("click", (e) => {
   console.log(`Clicked: ${e.target.interactionHandler.value}`);
 });
 ```
@@ -140,16 +157,16 @@ For checkbox-like behavior with selection states:
 const checkboxMaterials = new StateMaterialSet({
   normal: new MeshBasicMaterial({ color: 0x888888 }),
   over: new MeshBasicMaterial({ color: 0xaaaaaa }),
-  normalSelect: new MeshBasicMaterial({ color: 0x0088ff }),   // Selected normal state
-  overSelect: new MeshBasicMaterial({ color: 0x00aaff })      // Selected hover state
+  normalSelect: new MeshBasicMaterial({ color: 0x0088ff }), // Selected normal state
+  overSelect: new MeshBasicMaterial({ color: 0x00aaff }), // Selected hover state
 });
 
 const checkbox = new CheckBoxMesh({
   geo: new BoxGeometry(1, 1, 1),
-  material: checkboxMaterials
+  material: checkboxMaterials,
 });
 
-checkbox.interactionHandler.on('select', (e) => {
+checkbox.interactionHandler.on("select", (e) => {
   console.log(`Checkbox selected: ${e.target.interactionHandler.selection}`);
 });
 ```
@@ -164,13 +181,13 @@ import { RadioButtonManager } from "@masatomakino/threejs-interactive-object";
 // Create multiple radio buttons
 const option1 = new RadioButtonMesh({
   geo: new BoxGeometry(1, 1, 1),
-  material: checkboxMaterials  // Same materials as checkbox
+  material: checkboxMaterials, // Same materials as checkbox
 });
 option1.interactionHandler.value = "option-1";
 
 const option2 = new RadioButtonMesh({
   geo: new BoxGeometry(1, 1, 1),
-  material: checkboxMaterials
+  material: checkboxMaterials,
 });
 option2.interactionHandler.value = "option-2";
 
@@ -192,20 +209,20 @@ const interactiveMesh = convertToClickableMesh<string>(existingMesh);
 
 // Add interaction behavior
 interactiveMesh.interactionHandler.value = "converted-button";
-interactiveMesh.interactionHandler.on('click', (e) => {
-  console.log('Converted mesh clicked!');
+interactiveMesh.interactionHandler.on("click", (e) => {
+  console.log("Converted mesh clicked!");
 });
 
 // Useful for 3D model files
-import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
+import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
 
 const loader = new GLTFLoader();
-loader.load('model.gltf', (gltf) => {
+loader.load("model.gltf", (gltf) => {
   const mesh = gltf.scene.children[0] as Mesh;
   const clickableMesh = convertToClickableMesh(mesh);
-  
-  clickableMesh.interactionHandler.on('click', (e) => {
-    console.log('Loaded model clicked!');
+
+  clickableMesh.interactionHandler.on("click", (e) => {
+    console.log("Loaded model clicked!");
   });
 });
 ```
@@ -217,31 +234,36 @@ For applications with many interactive objects, optimize performance using targe
 ```typescript
 // Register specific objects for interaction testing
 const optimizedManager = new MouseEventManager(scene, camera, canvas, {
-  throttlingTime_ms: 16,        // Higher frequency for responsive interactions
-  recursive: false,             // Disable hierarchy search
-  targets: [button1, button2],  // Limit to specific objects
+  throttlingTime_ms: 16, // Higher frequency for responsive interactions
+  recursive: false, // Disable hierarchy search
+  targets: [button1, button2], // Limit to specific objects
 });
 ```
 
 ### Complete Example
 
 ```typescript
-import { 
-  MouseEventManager, 
-  ClickableMesh, 
-  StateMaterialSet 
+import {
+  MouseEventManager,
+  ClickableMesh,
+  StateMaterialSet,
 } from "@masatomakino/threejs-interactive-object";
-import { 
-  Scene, 
-  PerspectiveCamera, 
-  WebGLRenderer, 
-  BoxGeometry, 
-  MeshBasicMaterial 
+import {
+  Scene,
+  PerspectiveCamera,
+  WebGLRenderer,
+  BoxGeometry,
+  MeshBasicMaterial,
 } from "three";
 
 // Scene setup
 const scene = new Scene();
-const camera = new PerspectiveCamera(75, window.innerWidth / window.innerHeight, 0.1, 1000);
+const camera = new PerspectiveCamera(
+  75,
+  window.innerWidth / window.innerHeight,
+  0.1,
+  1000,
+);
 const renderer = new WebGLRenderer();
 document.body.appendChild(renderer.domElement);
 
@@ -252,28 +274,28 @@ const mouseManager = new MouseEventManager(scene, camera, renderer.domElement);
 const buttonMaterials = new StateMaterialSet({
   normal: new MeshBasicMaterial({ color: 0x0000ff }),
   over: new MeshBasicMaterial({ color: 0x00ff00 }),
-  down: new MeshBasicMaterial({ color: 0xff0000 })
+  down: new MeshBasicMaterial({ color: 0xff0000 }),
 });
 
 const button = new ClickableMesh({
   geo: new BoxGeometry(2, 1, 0.5),
-  material: buttonMaterials
+  material: buttonMaterials,
 });
 
 button.position.set(0, 0, -5);
 scene.add(button);
 
 // Handle interactions
-button.interactionHandler.on('click', () => {
-  console.log('Button clicked!');
+button.interactionHandler.on("click", () => {
+  console.log("Button clicked!");
 });
 
-button.interactionHandler.on('over', () => {
-  console.log('Mouse over button');
+button.interactionHandler.on("over", () => {
+  console.log("Mouse over button");
 });
 
-button.interactionHandler.on('out', () => {
-  console.log('Mouse left button');
+button.interactionHandler.on("out", () => {
+  console.log("Mouse left button");
 });
 
 // Render loop
