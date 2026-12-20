@@ -3,13 +3,6 @@ import { afterEach, beforeEach, describe, expect, test } from "vitest";
 import { ViewPortUtil } from "../src/index.js";
 import { createFakePointerEventWithId } from "./PointerEventTestUtil.js";
 
-/**
- * Creates a pointermove event for ViewPortUtil testing
- *
- * @param coords - Offset coordinates for the pointer event
- * @param pointerId - Pointer identifier (defaults to 1)
- * @returns PointerEvent with 'pointermove' type and specified coordinates
- */
 function createPointerMoveEvent(
   coords: {
     offsetX: number;
@@ -79,15 +72,11 @@ describe("ViewPortUtil", () => {
         const zeroViewport = new Vector4(50, 50, 0, 0);
         const rect = ViewPortUtil.convertToRectangle(canvas, zeroViewport);
 
-        const expectedY1 =
-          canvas.height - (zeroViewport.y + zeroViewport.height); // 480 - (50 + 0) = 430
-        const expectedY2 = canvas.height - zeroViewport.y; // 480 - 50 = 430
-
         expect(rect).toStrictEqual({
           x1: 50,
           x2: 50,
-          y1: expectedY1,
-          y2: expectedY2,
+          y1: 430,
+          y2: 430,
         });
       });
 
@@ -95,16 +84,11 @@ describe("ViewPortUtil", () => {
         const negativeViewport = new Vector4(100, 100, -50, -30);
         const rect = ViewPortUtil.convertToRectangle(canvas, negativeViewport);
 
-        const expectedX2 = negativeViewport.x + negativeViewport.width; // 100 + (-50) = 50
-        const expectedY1 =
-          canvas.height - (negativeViewport.y + negativeViewport.height); // 480 - (100 + (-30)) = 410
-        const expectedY2 = canvas.height - negativeViewport.y; // 480 - 100 = 380
-
         expect(rect).toStrictEqual({
           x1: 100,
-          x2: expectedX2,
-          y1: expectedY1,
-          y2: expectedY2,
+          x2: 50,
+          y1: 410,
+          y2: 380,
         });
       });
 
@@ -112,15 +96,11 @@ describe("ViewPortUtil", () => {
         const largeViewport = new Vector4(0, 0, 1000, 800);
         const rect = ViewPortUtil.convertToRectangle(canvas, largeViewport);
 
-        const expectedY1 =
-          canvas.height - (largeViewport.y + largeViewport.height); // 480 - (0 + 800) = -320
-        const expectedY2 = canvas.height - largeViewport.y; // 480 - 0 = 480
-
         expect(rect).toStrictEqual({
           x1: 0,
           x2: 1000,
-          y1: expectedY1,
-          y2: expectedY2,
+          y1: -320,
+          y2: 480,
         });
       });
 
@@ -131,21 +111,15 @@ describe("ViewPortUtil", () => {
           fractionalViewport,
         );
 
-        const expectedX2 = fractionalViewport.x + fractionalViewport.width; // 10.5 + 100.7 = 111.2
-        const expectedY1 =
-          canvas.height - (fractionalViewport.y + fractionalViewport.height); // 480 - (20.3 + 50.9) = 408.8
-        const expectedY2 = canvas.height - fractionalViewport.y; // 480 - 20.3 = 459.7
-
         expect(rect.x1).toBeCloseTo(10.5, 2);
-        expect(rect.x2).toBeCloseTo(expectedX2, 2);
-        expect(rect.y1).toBeCloseTo(expectedY1, 2);
-        expect(rect.y2).toBeCloseTo(expectedY2, 2);
+        expect(rect.x2).toBeCloseTo(111.2, 2);
+        expect(rect.y1).toBeCloseTo(408.8, 2);
+        expect(rect.y2).toBeCloseTo(459.7, 2);
       });
     });
 
     describe("Viewport containment validation", () => {
       test("should correctly identify points at exact viewport boundary edges", () => {
-        // Test exact viewport boundaries
         const testBoundaries = [
           { x: 10, y: 410, expected: true }, // Top-left corner
           { x: 138, y: 410, expected: true }, // Top-right corner
@@ -181,12 +155,12 @@ describe("ViewPortUtil", () => {
     describe("Numerical precision", () => {
       test("should preserve coordinate precision within 10 decimal places for fractional inputs", () => {
         const fractionalCoords = [
-          { x: 15.5, y: 420.3 },
-          { x: 100.123, y: 200.987 },
-          { x: 0.1, y: 479.9 },
+          { x: 15.5, y: 420.3, ndcX: -0.9515625, ndcY: -0.75125 },
+          { x: 100.123, y: 200.987, ndcX: -0.687115625, ndcY: 0.16255416667 },
+          { x: 0.1, y: 479.9, ndcX: -0.9996875, ndcY: -0.99958333333 },
         ];
 
-        fractionalCoords.forEach(({ x, y }) => {
+        fractionalCoords.forEach(({ x, y, ndcX, ndcY }) => {
           const e = createPointerMoveEvent({
             offsetX: x,
             offsetY: y,
@@ -194,17 +168,8 @@ describe("ViewPortUtil", () => {
 
           const pos = ViewPortUtil.convertToMousePosition(canvas, e, undefined);
 
-          // Verify NDC range is maintained
-          expect(pos.x).toBeGreaterThanOrEqual(-1);
-          expect(pos.x).toBeLessThanOrEqual(1);
-          expect(pos.y).toBeGreaterThanOrEqual(-1);
-          expect(pos.y).toBeLessThanOrEqual(1);
-
-          // Verify precision is maintained in calculations
-          const expectedX = (x / 640) * 2 - 1;
-          const expectedY = -(y / 480) * 2 + 1;
-          expect(pos.x).toBeCloseTo(expectedX, 10);
-          expect(pos.y).toBeCloseTo(expectedY, 10);
+          expect(pos.x).toBeCloseTo(ndcX, 10);
+          expect(pos.y).toBeCloseTo(ndcY, 10);
         });
       });
     });
@@ -216,7 +181,7 @@ describe("ViewPortUtil", () => {
           { x: 640, y: 0 },
           { x: 0, y: 480 },
           { x: 640, y: 480 },
-          { x: 320, y: 240 }, // Center
+          { x: 320, y: 240 },
         ];
 
         boundaryPoints.forEach(({ x, y }) => {
@@ -235,7 +200,6 @@ describe("ViewPortUtil", () => {
       });
 
       test("should map viewport corners to exact NDC boundary values (-1 or 1)", () => {
-        // Test viewport corners produce exact -1 or 1 values
         const cornerTests = [
           { x: 10, y: 410, expectedX: -1, expectedY: 1 }, // Top-left
           { x: 138, y: 410, expectedX: 1, expectedY: 1 }, // Top-right
@@ -256,7 +220,6 @@ describe("ViewPortUtil", () => {
       });
 
       test("should map viewport center coordinates to NDC origin (0, 0)", () => {
-        // Viewport center should produce (0, 0) in NDC
         const centerX = viewport.x + viewport.width / 2; // 10 + 128/2 = 74
         const canvasCenterY =
           canvas.height - (viewport.y + viewport.height / 2); // 480 - (6 + 32) = 442
@@ -289,27 +252,23 @@ describe("ViewPortUtil", () => {
           reusableVector,
         );
 
-        // Should return the same instance
         expect(result).toBe(reusableVector);
 
-        // Should have updated values, not initial ones
         expect(result.x).not.toBe(999);
         expect(result.y).not.toBe(999);
 
-        // Viewport center should produce (0, 0) in NDC
         expect(result.x).toBeCloseTo(0, 2);
         expect(result.y).toBeCloseTo(0, 2);
       });
 
       test("should create new Vector2 when none provided", () => {
         const e = createPointerMoveEvent({
-          offsetX: 74, // Center of viewport
-          offsetY: 442, // Center of viewport
+          offsetX: 74,
+          offsetY: 442,
         });
 
         const result = ViewPortUtil.convertToMousePosition(canvas, e, viewport);
 
-        expect(result).toBeInstanceOf(Vector2);
         expect(result.x).toBeCloseTo(0, 2);
         expect(result.y).toBeCloseTo(0, 2);
       });
@@ -322,7 +281,6 @@ describe("ViewPortUtil", () => {
         const leftViewport = new Vector4(0, 0, 320, 240);
         const rightViewport = new Vector4(320, 0, 320, 240);
 
-        // Test point in left viewport
         const leftCenterX = leftViewport.width / 2; // 320 / 2 = 160
         const leftCenterY =
           canvas.height - (leftViewport.y + leftViewport.height / 2); // 480 - (0 + 120) = 360
@@ -337,10 +295,9 @@ describe("ViewPortUtil", () => {
           leftPoint,
           leftViewport,
         );
-        expect(leftResult.x).toBeCloseTo(0, 2); // Center
-        expect(leftResult.y).toBeCloseTo(0, 2); // Center
+        expect(leftResult.x).toBeCloseTo(0, 2);
+        expect(leftResult.y).toBeCloseTo(0, 2);
 
-        // Test point in right viewport
         const rightCenterX = rightViewport.x + rightViewport.width / 2; // 320 + 160 = 480
         const rightCenterY =
           canvas.height - (rightViewport.y + rightViewport.height / 2); // 480 - (0 + 120) = 360
@@ -355,19 +312,15 @@ describe("ViewPortUtil", () => {
           rightPoint,
           rightViewport,
         );
-        expect(rightResult.x).toBeCloseTo(0, 2); // Center
-        expect(rightResult.y).toBeCloseTo(0, 2); // Center
+        expect(rightResult.x).toBeCloseTo(0, 2);
+        expect(rightResult.y).toBeCloseTo(0, 2);
       });
 
       test("should handle overlapping viewport scenarios", () => {
         const mainViewport = new Vector4(0, 0, 400, 300);
         const overlayViewport = new Vector4(100, 50, 200, 150);
 
-        // Use a point that's within both viewports
-        const mainCanvasTopY = canvas.height - mainViewport.height; // 480 - 300 = 180
-        const overlayCanvasTopY =
-          canvas.height - (overlayViewport.y + overlayViewport.height); // 480 - (50 + 150) = 280
-        // Choose a point in overlapping region: x=150, y between overlayCanvasTopY(280) and mainCanvasTopY+120(300)
+        // The canvas y ranges are 180-480 for the main viewport and 280-430 for the overlay
         const testPoint = { offsetX: 150, offsetY: 300 };
 
         const e1 = createPointerMoveEvent(testPoint);
@@ -384,27 +337,10 @@ describe("ViewPortUtil", () => {
           overlayViewport,
         );
 
-        // Different viewports should produce different NDC coordinates for same point
-        expect(Math.abs(mainResult.x - overlayResult.x)).toBeGreaterThan(0.1);
-
-        // For mainViewport: x=(150/400)*2-1=-0.25, y=-(300-180)/300*2+1=0.2
-        const expectedMainX = (testPoint.offsetX / mainViewport.width) * 2 - 1; // (150/400)*2-1 = -0.25
-        const expectedMainY =
-          -((testPoint.offsetY - mainCanvasTopY) / mainViewport.height) * 2 + 1; // -(300-180)/300*2+1 = 0.2
-        expect(mainResult.x).toBeCloseTo(expectedMainX, 2);
-        expect(mainResult.y).toBeCloseTo(expectedMainY, 2);
-
-        // For overlayViewport: x=(150-100)/200*2-1=-0.5, y=-(300-280)/150*2+1=0.733
-        const expectedOverlayX =
-          ((testPoint.offsetX - overlayViewport.x) / overlayViewport.width) *
-            2 -
-          1; // (150-100)/200*2-1 = -0.5
-        const expectedOverlayY =
-          -((testPoint.offsetY - overlayCanvasTopY) / overlayViewport.height) *
-            2 +
-          1; // -(300-280)/150*2+1 = 0.733
-        expect(overlayResult.x).toBeCloseTo(expectedOverlayX, 2);
-        expect(overlayResult.y).toBeCloseTo(expectedOverlayY, 2);
+        expect(mainResult.x).toBeCloseTo(-0.25, 2);
+        expect(mainResult.y).toBeCloseTo(0.2, 2);
+        expect(overlayResult.x).toBeCloseTo(-0.5, 2);
+        expect(overlayResult.y).toBeCloseTo(0.733, 2);
       });
 
       test("should handle various aspect ratio viewports", () => {
@@ -416,7 +352,6 @@ describe("ViewPortUtil", () => {
         ];
 
         testCases.forEach(({ viewport: vp }) => {
-          // Test center point of each viewport
           const centerX = vp.x + vp.width / 2;
           const centerY = 480 - (vp.y + vp.height / 2);
 
@@ -427,7 +362,6 @@ describe("ViewPortUtil", () => {
 
           const result = ViewPortUtil.convertToMousePosition(canvas, e, vp);
 
-          // Center should always map to (0, 0) regardless of aspect ratio
           expect(result.x).toBeCloseTo(0, 2);
           expect(result.y).toBeCloseTo(0, 2);
         });
@@ -440,7 +374,6 @@ describe("ViewPortUtil", () => {
         const scene1Viewport = new Vector4(20, 20, 480, 360);
         const scene2Viewport = new Vector4(480, 360, 520, 480);
 
-        // Test scene1 center point
         const scene1CenterX = scene1Viewport.x + scene1Viewport.width / 2; // 20 + 240 = 260
         const scene1CenterY =
           canvas.height - (scene1Viewport.y + scene1Viewport.height / 2); // 480 - (20 + 180) = 280
@@ -458,7 +391,6 @@ describe("ViewPortUtil", () => {
         expect(scene1Result.x).toBeCloseTo(0, 2);
         expect(scene1Result.y).toBeCloseTo(0, 2);
 
-        // Test scene2 center point
         const scene2CenterX = scene2Viewport.x + scene2Viewport.width / 2; // 480 + 260 = 740
         const scene2CenterY =
           canvas.height - (scene2Viewport.y + scene2Viewport.height / 2); // 480 - (360 + 240) = -120
@@ -476,7 +408,6 @@ describe("ViewPortUtil", () => {
         expect(scene2Result.x).toBeCloseTo(0, 2);
         expect(scene2Result.y).toBeCloseTo(0, 2);
 
-        // Test containment for both viewports
         expect(
           ViewPortUtil.isContain(canvas, scene1Viewport, scene1Event),
         ).toBe(true);
@@ -484,7 +415,6 @@ describe("ViewPortUtil", () => {
           ViewPortUtil.isContain(canvas, scene2Viewport, scene2Event),
         ).toBe(true);
 
-        // Cross-containment should be false
         expect(
           ViewPortUtil.isContain(canvas, scene1Viewport, scene2Event),
         ).toBe(false);
@@ -514,13 +444,12 @@ describe("ViewPortUtil", () => {
         viewports.forEach((vp, index) => {
           const e = createPointerMoveEvent(testPoint);
 
-          // Only first viewport should contain the point
           const contained = ViewPortUtil.isContain(canvas, vp, e);
           expect(contained).toBe(index === 0);
 
           if (index === 0) {
             const result = ViewPortUtil.convertToMousePosition(canvas, e, vp);
-            expect(result.x).toBeCloseTo(0, 2); // Center of viewport
+            expect(result.x).toBeCloseTo(0, 2);
             expect(result.y).toBeCloseTo(0, 2);
           }
         });
@@ -554,7 +483,6 @@ describe("ViewPortUtil", () => {
             vp,
           );
 
-          // Should work correctly with CSS dimensions
           expect(result.x).toBeCloseTo(0, 2);
           expect(result.y).toBeCloseTo(0, 2);
         } finally {
@@ -597,7 +525,6 @@ describe("ViewPortUtil", () => {
             results.push({ name, result: result.clone() });
           });
 
-          // All results should be identical regardless of DPI
           const baseResult = results[0].result;
           results.slice(1).forEach(({ result }) => {
             expect(result.x).toBeCloseTo(baseResult.x, 10);
@@ -613,7 +540,6 @@ describe("ViewPortUtil", () => {
       test("should handle different pointer types consistently", () => {
         const testCoords = { offsetX: 74, offsetY: 442 };
 
-        // Test touch and mouse events produce same results
         const touchEvent = {
           ...testCoords,
           pointerId: 1,

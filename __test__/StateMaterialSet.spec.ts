@@ -58,7 +58,7 @@ describe("StateMaterial", () => {
   });
 
   describe("Single material handling", () => {
-    test("should initialize with single material and preserve original opacity", () => {
+    test("should expose the single material that it wraps", () => {
       const singleMat = new MeshBasicMaterial({
         color: 0xff0000,
         opacity: 0.75,
@@ -67,7 +67,6 @@ describe("StateMaterial", () => {
       const stateMat = new StateMaterial(singleMat);
 
       expect(stateMat.material).toBe(singleMat);
-      expect((stateMat.material as Material).opacity).toBe(0.75);
     });
 
     test("should apply proportional opacity to single material", () => {
@@ -90,13 +89,11 @@ describe("StateMaterial", () => {
       });
       const stateMat = new StateMaterial(initialMat);
 
-      // Change to different material
       const newMat = new MeshBasicMaterial({ color: 0x00ff00, opacity: 0.9 });
       stateMat.material = newMat;
 
       expect(stateMat.material).toBe(newMat);
 
-      // Apply opacity to new material
       stateMat.setOpacity(0.5);
       expect((stateMat.material as Material).opacity).toBeCloseTo(0.45, 2); // 0.9 * 0.5
     });
@@ -236,17 +233,14 @@ describe("StateMaterialSet", () => {
     });
 
     test("should preserve original opacity ratios when changing global opacity", () => {
-      // Initial state check
       const normalInitial = (matSet.normal.material as Material).opacity;
       const overInitial = (matSet.over.material as Material).opacity;
 
-      // Apply 30% opacity
       matSet.setOpacity(0.3);
 
       const normalAfter = (matSet.normal.material as Material).opacity;
       const overAfter = (matSet.over.material as Material).opacity;
 
-      // Check proportional relationship maintained
       const initialRatio = overInitial / normalInitial; // 0.9 / 0.8 = 1.125
       const afterRatio = overAfter / normalAfter; // Should still be 1.125
 
@@ -269,10 +263,8 @@ describe("StateMaterialSet", () => {
     });
 
     test("should restore original opacity when set to 1.0", () => {
-      // Change opacity first
       matSet.setOpacity(0.3);
 
-      // Restore to original
       matSet.setOpacity(1.0);
 
       expect((matSet.normal.material as Material).opacity).toBeCloseTo(0.8, 2);

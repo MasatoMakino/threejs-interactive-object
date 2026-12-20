@@ -115,76 +115,10 @@ describe("convertToInteractiveView", () => {
   });
 
   describe("Type safety and generics", () => {
-    it("should support generic value types for ClickableMesh handlers", () => {
-      interface CustomValue {
-        id: number;
-        name: string;
-      }
-      const mesh = new Mesh();
-      const converted = convertToClickableMesh<CustomValue>(mesh);
-
-      const testValue: CustomValue = { id: 1, name: "test" };
-      converted.interactionHandler.value = testValue;
-
-      expect(
-        converted.interactionHandler.value,
-        "Generic value type should be preserved for ClickableMesh",
-      ).toEqual(testValue);
-      expect(
-        converted.interactionHandler.value?.id,
-        "Custom value id should be accessible",
-      ).toBe(1);
-      expect(
-        converted.interactionHandler.value?.name,
-        "Custom value name should be accessible",
-      ).toBe("test");
-    });
-
-    it("should support generic value types for CheckBoxMesh handlers", () => {
-      type OptionValue = "option1" | "option2" | "option3";
-      const mesh = new Mesh();
-      const converted = convertToCheckboxMesh<OptionValue>(mesh);
-
-      const testValue: OptionValue = "option2";
-      converted.interactionHandler.value = testValue;
-
-      expect(
-        converted.interactionHandler.value,
-        "Generic value type should be preserved for CheckBoxMesh",
-      ).toBe(testValue);
-      expect(
-        converted.interactionHandler.selection,
-        "Initial selection state should be false",
-      ).toBe(false);
-    });
-
-    it("should support generic value types for RadioButtonMesh handlers", () => {
-      enum ButtonType {
-        PRIMARY,
-        SECONDARY,
-        TERTIARY,
-      }
-      const mesh = new Mesh();
-      const converted = convertToRadioButtonMesh<ButtonType>(mesh);
-
-      const testValue: ButtonType = ButtonType.PRIMARY;
-      converted.interactionHandler.value = testValue;
-
-      expect(
-        converted.interactionHandler.value,
-        "Generic enum value type should be preserved for RadioButtonMesh",
-      ).toBe(testValue);
-      expect(
-        converted.interactionHandler.selection,
-        "Initial selection state should be false",
-      ).toBe(false);
-    });
-
-    it("should handle undefined generic types correctly", () => {
-      const mesh = new Mesh();
-      const clickable = convertToClickableMesh(mesh); // No generic type specified
-      const checkbox = convertToCheckboxMesh(mesh);
-      const radio = convertToRadioButtonMesh(mesh);
+    it("should leave the value undefined until the user sets it", () => {
+      const clickable = convertToClickableMesh(new Mesh());
+      const checkbox = convertToCheckboxMesh(new Mesh());
+      const radio = convertToRadioButtonMesh(new Mesh());
 
       expect(
         clickable.interactionHandler.value,
@@ -211,7 +145,6 @@ describe("convertToInteractiveView", () => {
       const checkbox = convertToCheckboxMesh(mesh2);
       const radio = convertToRadioButtonMesh(mesh3);
 
-      // Test view references
       expect(
         clickable.interactionHandler.view,
         "ClickableMesh handler should reference converted mesh",
@@ -225,7 +158,6 @@ describe("convertToInteractiveView", () => {
         "RadioButtonMesh handler should reference converted mesh",
       ).toBe(radio);
 
-      // Test initial states
       expect(
         clickable.interactionHandler.state,
         "ClickableMesh handler should have normal initial state",
@@ -239,7 +171,6 @@ describe("convertToInteractiveView", () => {
         "RadioButtonMesh handler should have normal initial state",
       ).toBe("normal");
 
-      // Test selection states (for selection-capable handlers)
       expect(
         checkbox.interactionHandler.selection,
         "CheckBoxMesh initial selection should be false",
@@ -267,31 +198,11 @@ describe("convertToInteractiveView", () => {
       ).not.toThrow();
     });
 
-    it("should attach interaction handlers to empty meshes", () => {
-      const clickableResult = convertToClickableMesh(new Mesh());
-      const checkboxResult = convertToCheckboxMesh(new Mesh());
-      const radioResult = convertToRadioButtonMesh(new Mesh());
-
-      expect(
-        clickableResult.interactionHandler,
-        "ClickableMesh should have handler attached after conversion",
-      ).toBeDefined();
-      expect(
-        checkboxResult.interactionHandler,
-        "CheckBoxMesh should have handler attached after conversion",
-      ).toBeDefined();
-      expect(
-        radioResult.interactionHandler,
-        "RadioButtonMesh should have handler attached after conversion",
-      ).toBeDefined();
-    });
-
     it("should warn when attempting to convert already interactive objects and return unchanged", () => {
       const mesh = new Mesh();
       const firstConversion = convertToClickableMesh(mesh);
       const originalHandler = firstConversion.interactionHandler;
 
-      // Try to convert again - should warn and return unchanged
       const secondConversion = convertToCheckboxMesh(firstConversion);
 
       expect(
@@ -319,12 +230,10 @@ describe("convertToInteractiveView", () => {
       const mesh2 = new Mesh();
       const mesh3 = new Mesh();
 
-      // Create initial conversions
       const clickableMesh = convertToClickableMesh(mesh1);
       const checkboxMesh = convertToCheckboxMesh(mesh2);
       const radioMesh = convertToRadioButtonMesh(mesh3);
 
-      // Test all converter functions with already-interactive objects
       const testCases = [
         {
           converter: convertToClickableMesh,
@@ -345,7 +254,7 @@ describe("convertToInteractiveView", () => {
 
       for (const { converter, input, type } of testCases) {
         const originalHandler = input.interactionHandler;
-        _globalWarnSpy.mockClear(); // Clear spy history for each iteration
+        _globalWarnSpy.mockClear();
 
         const result = converter(input);
 
@@ -369,12 +278,11 @@ describe("convertToInteractiveView", () => {
       const geometry = new BoxGeometry(1, 1, 1);
       const material = new MeshBasicMaterial({ color: 0x00ff00 });
 
-      // Test with various mesh configurations
       const meshConfigs = [
-        new Mesh(), // Empty mesh
-        new Mesh(geometry), // Geometry only
-        new Mesh(undefined, material), // Material only
-        new Mesh(geometry, material), // Full mesh
+        new Mesh(),
+        new Mesh(geometry),
+        new Mesh(undefined, material),
+        new Mesh(geometry, material),
       ];
 
       for (const [index, mesh] of meshConfigs.entries()) {

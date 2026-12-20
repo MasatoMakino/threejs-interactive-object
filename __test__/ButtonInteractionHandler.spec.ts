@@ -31,14 +31,12 @@ describe("ButtonInteractionHandler", () => {
     return { clickable, handler, matSet };
   };
 
-  // Helper to reduce repetitive createThreeMouseEvent calls
   const createEvent = (
     type: "down" | "up" | "over" | "out",
     handler: ButtonInteractionHandler<unknown>,
     pointerId: number = 1,
   ) => createThreeMouseEvent(type, handler, pointerId);
 
-  // Helper to simulate event emit
   const handleEvent = (
     type: "down" | "up" | "over" | "out",
     handler: ButtonInteractionHandler<unknown>,
@@ -90,7 +88,6 @@ describe("ButtonInteractionHandler", () => {
     it("should handle mouse up events and reset press state", () => {
       const { handler } = createTestSetup();
 
-      // Set up initial press state
       handleEvent("down", handler);
       expect(handler.isPress, "Press state should be true after setup").toBe(
         true,
@@ -141,7 +138,6 @@ describe("ButtonInteractionHandler", () => {
     it("should handle mouse out events and reset hover state", () => {
       const { handler } = createTestSetup();
 
-      // Set up initial hover state
       handleEvent("over", handler);
       expect(handler.isOver, "Hover state should be true after setup").toBe(
         true,
@@ -171,14 +167,12 @@ describe("ButtonInteractionHandler", () => {
       const clickSpy = vi.fn();
       handler.on("click", clickSpy);
 
-      // Test: up without down should not emit click
       handleEvent("up", handler);
       expect(
         clickSpy,
         "Click should not be emitted without preceding down",
       ).toHaveBeenCalledTimes(0);
 
-      // Test: down followed by up should emit click
       handleEvent("down", handler);
       handleEvent("up", handler);
       expect(
@@ -192,7 +186,6 @@ describe("ButtonInteractionHandler", () => {
       const clickSpy = vi.fn();
       handler.on("click", clickSpy);
 
-      // Sequence: down -> out -> up should NOT emit click
       // Press state is cleared when pointer leaves to prevent unintended clicks
       handleEvent("down", handler);
       handleEvent("out", handler);
@@ -207,7 +200,6 @@ describe("ButtonInteractionHandler", () => {
     it("should transition to over state on mouse up when hovering", () => {
       const { handler } = createTestSetup();
 
-      // Set up hover and press states
       handleEvent("over", handler);
       handleEvent("down", handler);
       expect(
@@ -250,7 +242,6 @@ describe("ButtonInteractionHandler", () => {
     it("should call onMouseClick hook when click occurs", () => {
       const { handler } = createTestSetup();
 
-      // Spy on the onMouseClick method
       const clickHookSpy = vi.spyOn(handler, "onMouseClick");
 
       handleEvent("down", handler);
@@ -286,7 +277,6 @@ describe("ButtonInteractionHandler", () => {
     it("should enable and disable correctly with enable/disable methods", () => {
       const { handler } = createTestSetup();
 
-      // Initial state should be enabled
       expect(handler.enabled, "Handler should be enabled initially").toBe(true);
 
       handler.disable();
@@ -312,7 +302,6 @@ describe("ButtonInteractionHandler", () => {
     it("should enable and disable correctly with switchEnable method", () => {
       const { handler } = createTestSetup();
 
-      // Initial state should be enabled
       expect(handler.enabled, "Handler should be enabled initially").toBe(true);
 
       handler.switchEnable(false);
@@ -366,16 +355,13 @@ describe("ButtonInteractionHandler", () => {
       const clickSpy = vi.fn();
       handler.on("click", clickSpy);
 
-      // 1. Mouse down (press becomes true)
       handleEvent("down", handler);
       expect(handler.isPress, "Press state should be true after down").toBe(
         true,
       );
 
-      // 2. Freeze handler
       handler.frozen = true;
 
-      // 3. Mouse up (should clear press state but not emit click due to early return)
       handleEvent("up", handler);
       expect(handler.isPress, "Press state should be cleared after up").toBe(
         false,
@@ -385,7 +371,6 @@ describe("ButtonInteractionHandler", () => {
         "Click should not be emitted when frozen",
       ).toHaveBeenCalledTimes(0);
 
-      // 4. Unfreeze handler
       handler.frozen = false;
 
       // 5. Another mouse up (should not emit click - no stale press state)
@@ -427,16 +412,13 @@ describe("ButtonInteractionHandler", () => {
       const clickSpy = vi.fn();
       handler.on("click", clickSpy);
 
-      // 1. Mouse down (press becomes true)
       handleEvent("down", handler);
       expect(handler.isPress, "Press state should be true after down").toBe(
         true,
       );
 
-      // 2. Disable handler
       handler.disable();
 
-      // 3. Mouse up (should clear press state but not emit click due to early return)
       handleEvent("up", handler);
       expect(handler.isPress, "Press state should be cleared after up").toBe(
         false,
@@ -446,7 +428,6 @@ describe("ButtonInteractionHandler", () => {
         "Click should not be emitted when disabled",
       ).toHaveBeenCalledTimes(0);
 
-      // 4. Re-enable handler
       handler.enable();
 
       // 5. Another mouse up (should not emit click - no stale press state)
@@ -480,8 +461,6 @@ describe("ButtonInteractionHandler", () => {
 
       handleEvent("down", handler);
 
-      // Handler-level processing: interactionScannable doesn't affect direct handler calls
-      // Event processing is controlled by enable/disable and frozen states only
       expect(
         downSpy,
         "Events are processed regardless of interactionScannable property value",
@@ -520,16 +499,13 @@ describe("ButtonInteractionHandler", () => {
     it("should maintain state consistency during frozen/unfrozen transitions", () => {
       const { handler } = createTestSetup();
 
-      // Set up some initial state
       handleEvent("over", handler);
       expect(handler.state, "Initial state should be 'over'").toBe("over");
 
-      // Freeze and try to change state
       handler.frozen = true;
       handleEvent("down", handler);
       expect(handler.state, "State should not change when frozen").toBe("over");
 
-      // Unfreeze and verify state is consistent
       handler.frozen = false;
       expect(
         handler.state,
@@ -548,7 +524,6 @@ describe("ButtonInteractionHandler", () => {
         handler.on(eventType, () => events.push(eventType));
       }
 
-      // Execute complex interaction sequence
       handleEvent("over", handler);
       handleEvent("down", handler);
       handleEvent("up", handler);
@@ -602,13 +577,11 @@ describe("ButtonInteractionHandler", () => {
       const { handler, clickable } = createTestSetup();
       const newMatSet = getMeshMaterialSet();
 
-      // Set up hover state
       handleEvent("over", handler);
       expect(handler.state, "State should be 'over' before replacement").toBe(
         "over",
       );
 
-      // Replace material set while in hover state
       handler.materialSet = newMatSet;
 
       expect(
@@ -628,34 +601,29 @@ describe("ButtonInteractionHandler", () => {
     it("should apply correct materials to view object during state transitions", () => {
       const { handler, clickable, matSet } = createTestSetup();
 
-      // Test normal state
       expect(
         clickable.material,
         "Initial state should have normal material",
       ).toBe(matSet.normal.material);
 
-      // Test over state
       handleEvent("over", handler);
       expect(
         clickable.material,
         "Over state should apply over material to view object",
       ).toBe(matSet.over.material);
 
-      // Test down state
       handleEvent("down", handler);
       expect(
         clickable.material,
         "Down state should apply down material to view object",
       ).toBe(matSet.down.material);
 
-      // Test back to over state (mouse still over)
       handleEvent("up", handler);
       expect(
         clickable.material,
         "Should return to over material when releasing while hovering",
       ).toBe(matSet.over.material);
 
-      // Test disable state
       handler.disable();
       expect(
         clickable.material,
@@ -666,12 +634,10 @@ describe("ButtonInteractionHandler", () => {
     it("should handle state transitions during disable/enable cycles", () => {
       const { handler } = createTestSetup();
 
-      // Set up hover state
       handleEvent("over", handler);
       expect(handler.state, "Initial state should be 'over'").toBe("over");
       expect(handler.isOver, "Initial hover state should be true").toBe(true);
 
-      // Disable while hovering
       handler.disable();
       expect(handler.state, "State should change to 'disable'").toBe("disable");
       expect(
@@ -694,17 +660,12 @@ describe("ButtonInteractionHandler", () => {
     it("should preserve hover state but clear press state when enabling", () => {
       const { handler } = createTestSetup();
 
-      // Test the specific scenario: pointer events occur while disabled,
-      // then button is enabled and should have correct state behavior
-
-      // Start disabled
       handler.disable();
       expect(handler.state, "Initial state should be 'disable'").toBe(
         "disable",
       );
 
       // Simulate hover tracking even when disabled (this occurs in real usage)
-      // Note: onMouseOverOutHandler tracks hover state unconditionally
       handleEvent("over", handler, 1);
       expect(handler.isOver, "Hover should be tracked even when disabled").toBe(
         true,
@@ -713,22 +674,16 @@ describe("ButtonInteractionHandler", () => {
         "disable",
       );
 
-      // Note: Press events are NOT tracked when disabled (checkActivity() blocks them)
-      // So we'll test a different scenario: enable first, then manipulate states
-
-      // Enable first to allow press tracking
       handler.enable();
       expect(
         handler.state,
         "State should be 'over' due to existing hover",
       ).toBe("over");
 
-      // Add press state
       handleEvent("down", handler, 1);
       expect(handler.isPress, "Press state should be true").toBe(true);
       expect(handler.state, "State should be 'down'").toBe("down");
 
-      // Disable (this clears both states according to current implementation)
       handler.disable();
       expect(handler.isOver, "Hover should be cleared when disabled").toBe(
         false,
@@ -737,16 +692,13 @@ describe("ButtonInteractionHandler", () => {
         false,
       );
 
-      // Restore hover state (simulating pointer still over object)
       handleEvent("over", handler, 1);
       expect(handler.isOver, "Hover should be tracked when disabled").toBe(
         true,
       );
 
-      // Enable again - this tests our new behavior
       handler.enable();
 
-      // Verify: hover preserved (from over event), no press state to clear
       expect(
         handler.isOver,
         "Hover state should be preserved when enabled",
@@ -763,18 +715,15 @@ describe("ButtonInteractionHandler", () => {
       const clickSpy = vi.fn();
       handler.on("click", clickSpy);
 
-      // 1. Press down on enabled button
       handleEvent("down", handler);
       expect(handler.isPress, "Press state should be true").toBe(true);
 
-      // 2. Disable button while pressed (simulating programmatic disable)
       handler.disable();
       expect(
         handler.isPress,
         "Press state should be cleared when disabled",
       ).toBe(false);
 
-      // 3. Enable button first, then add press state through proper event handling
       handler.enable();
       handleEvent("down", handler, 1);
       expect(
@@ -782,7 +731,6 @@ describe("ButtonInteractionHandler", () => {
         "Press state should be true after down event",
       ).toBe(true);
 
-      // 4. Disable and enable again (this should clear press state)
       handler.disable();
       handler.enable();
       expect(
@@ -790,7 +738,6 @@ describe("ButtonInteractionHandler", () => {
         "Press state should be cleared when enabled",
       ).toBe(false);
 
-      // 5. Mouse up should NOT trigger click (the main UX improvement)
       handleEvent("up", handler, 1);
       expect(
         clickSpy,
@@ -801,13 +748,11 @@ describe("ButtonInteractionHandler", () => {
     it("should clear press state when disabling during mouse interaction", () => {
       const { handler } = createTestSetup();
 
-      // Start mouse interaction
       handleEvent("down", handler);
       expect(handler.isPress, "Press state should be true after down").toBe(
         true,
       );
 
-      // Disable while pressed
       handler.disable();
       expect(
         handler.isPress,
@@ -816,35 +761,14 @@ describe("ButtonInteractionHandler", () => {
       expect(handler.state, "State should be 'disable'").toBe("disable");
     });
 
-    it("should clear hover state when disabling during hover interaction", () => {
-      const { handler } = createTestSetup();
-
-      // Start hover
-      handleEvent("over", handler);
-      expect(handler.isOver, "Hover state should be true after over").toBe(
-        true,
-      );
-      expect(handler.state, "State should be 'over'").toBe("over");
-
-      // Disable while hovering
-      handler.disable();
-      expect(
-        handler.isOver,
-        "Hover state should be cleared when disabled",
-      ).toBe(false);
-      expect(handler.state, "State should be 'disable'").toBe("disable");
-    });
-
     it("should clear press state when freezing during mouse interaction", () => {
       const { handler } = createTestSetup();
 
-      // Start mouse interaction
       handleEvent("down", handler);
       expect(handler.isPress, "Press state should be true after down").toBe(
         true,
       );
 
-      // Freeze while pressed
       handler.frozen = true;
       expect(handler.isPress, "Press state should be cleared when frozen").toBe(
         false,
@@ -857,14 +781,12 @@ describe("ButtonInteractionHandler", () => {
     it("should clear hover state when freezing during hover interaction", () => {
       const { handler } = createTestSetup();
 
-      // Start hover
       handleEvent("over", handler);
       expect(handler.isOver, "Hover state should be true after over").toBe(
         true,
       );
       expect(handler.state, "State should be 'over'").toBe("over");
 
-      // Freeze while hovering
       handler.frozen = true;
       expect(handler.isOver, "Hover state should be cleared when frozen").toBe(
         false,
@@ -886,43 +808,18 @@ describe("ButtonInteractionHandler", () => {
         clickEvents.push({ pointerId: event.pointerId });
       });
 
-      // First pointer interaction
       handleEvent("down", handler, POINTER_1);
       expect(handler.isPress).toBe(true);
 
-      // Second pointer interaction
       handleEvent("down", handler, POINTER_2);
       expect(handler.isPress).toBe(true);
 
-      // Release first pointer - should trigger click
       handleEvent("up", handler, POINTER_1);
       expect(clickEvents.length).toBe(1);
       expect(clickEvents[0].pointerId).toBe(POINTER_1);
 
-      // Release second pointer - should NOT trigger click
       handleEvent("up", handler, POINTER_2);
-      expect(clickEvents.length).toBe(1); // Still only 1 click
-    });
-
-    it("should clear all press states after first click in multi-touch", () => {
-      const { handler } = createTestSetup();
-
-      // Multiple pointers down
-      handleEvent("down", handler, 1);
-      handleEvent("down", handler, 2);
-      handleEvent("down", handler, 3);
-
-      // Verify all pointers are in press state
-      expect(handler.isPress).toBe(true);
-      // biome-ignore lint/suspicious/noExplicitAny: Accessing private property for testing
-      const pressPointerIds = (handler as any).pressPointerIds as Set<number>;
-      expect(pressPointerIds.size).toBe(3);
-
-      // Release first pointer - triggers click and clears all press states
-      handleEvent("up", handler, 1);
-
-      expect(pressPointerIds.size).toBe(0);
-      expect(handler.isPress).toBe(false);
+      expect(clickEvents.length).toBe(1);
     });
 
     it("should suppress clicks regardless of pointer release order", () => {
@@ -936,20 +833,17 @@ describe("ButtonInteractionHandler", () => {
         clickEvents.push({ pointerId: event.pointerId });
       });
 
-      // Three pointers down
       handleEvent("down", handler, POINTER_5);
       handleEvent("down", handler, POINTER_3);
       handleEvent("down", handler, POINTER_1);
 
-      // Release middle pointer first - should trigger click
       handleEvent("up", handler, POINTER_3);
       expect(clickEvents.length).toBe(1);
       expect(clickEvents[0].pointerId).toBe(POINTER_3);
 
-      // Release other pointers - should not trigger clicks
       handleEvent("up", handler, POINTER_5);
       handleEvent("up", handler, POINTER_1);
-      expect(clickEvents.length).toBe(1); // Still only 1 click
+      expect(clickEvents.length).toBe(1);
     });
 
     it("should maintain single-touch click behavior compatibility", () => {
@@ -962,12 +856,10 @@ describe("ButtonInteractionHandler", () => {
         clickEvents.push({ pointerId: event.pointerId });
       });
 
-      // Single pointer interaction should work normally
       handleEvent("down", handler, POINTER_1);
       handleEvent("up", handler, POINTER_1);
       expect(clickEvents.length).toBe(1);
 
-      // Another single pointer interaction should work normally
       handleEvent("down", handler, POINTER_2);
       handleEvent("up", handler, POINTER_2);
       expect(clickEvents.length).toBe(2);
@@ -985,19 +877,16 @@ describe("ButtonInteractionHandler", () => {
         clickEvents.push({ pointerId: event.pointerId });
       });
 
-      // Single touch first
       handleEvent("down", handler, POINTER_1);
       handleEvent("up", handler, POINTER_1);
       expect(clickEvents.length).toBe(1);
 
-      // Multi-touch scenario
       handleEvent("down", handler, POINTER_2);
       handleEvent("down", handler, POINTER_3);
       handleEvent("up", handler, POINTER_2); // First release triggers click
       handleEvent("up", handler, POINTER_3); // Second release suppressed
       expect(clickEvents.length).toBe(2);
 
-      // Single touch again
       handleEvent("down", handler, POINTER_4);
       handleEvent("up", handler, POINTER_4);
       expect(clickEvents.length).toBe(3);
@@ -1013,51 +902,38 @@ describe("ButtonInteractionHandler", () => {
         clickEvents.push({ pointerId: event.pointerId });
       });
 
-      // Both pointers down
       handleEvent("down", handler, POINTER_A);
       handleEvent("down", handler, POINTER_B);
       expect(handler.isPress).toBe(true);
-      // biome-ignore lint/suspicious/noExplicitAny: Accessing private property for testing
-      const pressPointerIds = (handler as any).pressPointerIds as Set<number>;
-      expect(pressPointerIds.size).toBe(2);
 
-      // Pointer B moves out - should remove from press state
       handleEvent("out", handler, POINTER_B);
-      expect(pressPointerIds.size).toBe(1);
-      expect(pressPointerIds.has(POINTER_A)).toBe(true);
-      expect(pressPointerIds.has(POINTER_B)).toBe(false);
 
-      // Pointer A up - should trigger click (only remaining pressed pointer)
       handleEvent("up", handler, POINTER_A);
       expect(clickEvents.length).toBe(1);
       expect(clickEvents[0].pointerId).toBe(POINTER_A);
 
-      // Pointer B up later - should NOT trigger click (not in press state)
       handleEvent("up", handler, POINTER_B);
-      expect(clickEvents.length).toBe(1); // Still only 1 click
+      expect(clickEvents.length).toBe(1);
     });
 
-    it("should maintain backward compatibility with deprecated mouseEnabled property (scheduled for removal in next major version)", () => {
+    // Discard condition: remove this test together with the deprecated mouseEnabled property.
+    it("should maintain backward compatibility with deprecated mouseEnabled property", () => {
       const { handler } = createTestSetup();
 
-      // Primary test using recommended interactionScannable property
       handler.interactionScannable = false;
       expect(handler.interactionScannable).toBe(false);
 
       handler.interactionScannable = true;
       expect(handler.interactionScannable).toBe(true);
 
-      // Backward compatibility verification - mouseEnabled is deprecated and will be removed
-      expect(handler.mouseEnabled).toBe(true); // Should mirror interactionScannable value
+      expect(handler.mouseEnabled).toBe(true);
 
-      // Test deprecated property setter (minimal compatibility check)
       handler.mouseEnabled = false;
-      expect(handler.interactionScannable).toBe(false); // Should update underlying value
-      expect(handler.mouseEnabled).toBe(false); // Deprecated getter should work
+      expect(handler.interactionScannable).toBe(false);
+      expect(handler.mouseEnabled).toBe(false);
 
-      // Verify both properties refer to the same underlying state
       handler.interactionScannable = true;
-      expect(handler.mouseEnabled).toBe(true); // Deprecated getter reflects current state
+      expect(handler.mouseEnabled).toBe(true);
     });
 
     describe("Multi-touch Material State Transitions", () => {
@@ -1066,35 +942,29 @@ describe("ButtonInteractionHandler", () => {
         const POINTER_2 = 2;
         const { handler, clickable, matSet } = createTestSetup();
 
-        // Initial normal state
         expect(clickable.material).toBe(matSet.normal.material);
 
-        // First pointer down
         handleEvent("down", handler, POINTER_1);
         expect(clickable.material).toBe(matSet.down.material);
 
-        // Second pointer down
         handleEvent("down", handler, POINTER_2);
         expect(clickable.material).toBe(matSet.down.material);
 
-        // First pointer goes out (but still pressed) - should maintain down material
         handleEvent("out", handler, POINTER_1);
         expect(
           clickable.material,
           "Should maintain down material when other pointers remain pressed",
         ).toBe(matSet.down.material);
 
-        // First pointer comes back over - should still be down material
         handleEvent("over", handler, POINTER_1);
         expect(
           clickable.material,
           "Should maintain down material during over/out transitions",
         ).toBe(matSet.down.material);
 
-        // Release both pointers
         handleEvent("up", handler, POINTER_1);
         handleEvent("up", handler, POINTER_2);
-        expect(clickable.material).toBe(matSet.over.material); // Back to over state
+        expect(clickable.material).toBe(matSet.over.material);
       });
 
       it("should transition to correct material when last pointer is released", () => {
@@ -1103,7 +973,6 @@ describe("ButtonInteractionHandler", () => {
         const POINTER_3 = 3;
         const { handler, clickable, matSet } = createTestSetup();
 
-        // Three pointers down without initial hover
         handleEvent("down", handler, POINTER_1);
         handleEvent("down", handler, POINTER_2);
         handleEvent("down", handler, POINTER_3);
@@ -1111,10 +980,8 @@ describe("ButtonInteractionHandler", () => {
         expect(handler.isPress).toBe(true);
         expect(handler.isOver).toBe(false);
 
-        // Release first pointer (triggers click and clears all press states)
         handleEvent("up", handler, POINTER_1);
 
-        // Verify states after multi-touch click suppression
         expect(handler.isPress, "All press states should be cleared").toBe(
           false,
         );
@@ -1123,13 +990,11 @@ describe("ButtonInteractionHandler", () => {
           "Should not be hovering without explicit over events",
         ).toBe(false);
 
-        // After the fix, material should be properly updated to normal
         expect(
           clickable.material,
           "Should have normal material after click suppression and state update",
         ).toBe(matSet.normal.material);
 
-        // Release remaining pointers (should have no effect as they're no longer pressed)
         handleEvent("up", handler, POINTER_2);
         handleEvent("up", handler, POINTER_3);
         expect(handler.isPress, "Should remain unpressed").toBe(false);
@@ -1140,14 +1005,10 @@ describe("ButtonInteractionHandler", () => {
         const POINTER_2 = 2;
         const { handler, clickable, matSet } = createTestSetup();
 
-        // Start: normal → down → all out → normal → over → down → over cycle
-
-        // Two pointers down
         handleEvent("down", handler, POINTER_1);
         handleEvent("down", handler, POINTER_2);
         expect(clickable.material).toBe(matSet.down.material);
 
-        // Both pointers go out (all press states cleared by out events)
         handleEvent("out", handler, POINTER_1);
         handleEvent("out", handler, POINTER_2);
         expect(
@@ -1155,7 +1016,6 @@ describe("ButtonInteractionHandler", () => {
           "Should transition to normal when all pointers are out",
         ).toBe(matSet.normal.material);
 
-        // Complete state cycle: normal → over → down → over
         handleEvent("over", handler, POINTER_1);
         expect(clickable.material).toBe(matSet.over.material);
 

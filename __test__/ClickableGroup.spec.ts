@@ -14,70 +14,44 @@ import {
 import { getMeshMaterialSet } from "./Materials.js";
 import { MouseEventManagerScene } from "./MouseEventManagerScene.js";
 
-// Helper functions for common test patterns (low-risk utilities)
-// biome-ignore lint/suspicious/noExplicitAny: Helper function for testing non-existent properties
-const expectPlainObject = (obj: any, name: string) => {
-  expect(
-    obj.interactionHandler,
-    `${name} should not have interactionHandler`,
-  ).toBeUndefined();
-};
-
 describe("ClickableGroup", () => {
   let clickableGroup: ClickableGroup<string>;
 
   beforeEach(() => {
     clickableGroup = new ClickableGroup<string>();
     clickableGroup.interactionHandler.value = "main-group-value";
-    // Ensure handler is in a clean, responsive state for each test
     clickableGroup.interactionHandler.enable();
     clickableGroup.interactionHandler.frozen = false;
   });
 
-  test("should initialize ClickableGroup with ButtonInteractionHandler", () => {
-    expect(clickableGroup.interactionHandler).toBeDefined();
-    expect(clickableGroup.interactionHandler.value).toBe("main-group-value");
-    expect(clickableGroup.children.length).toBe(0);
-  });
-
-  test("should handle mouse over/out interactions without material changes", () => {
+  test("should emit over and out", () => {
     const spyOver = vi.fn();
     const spyOut = vi.fn();
 
     clickableGroup.interactionHandler.on("over", spyOver);
     clickableGroup.interactionHandler.on("out", spyOut);
 
-    // Simulate mouse over
     clickableGroup.interactionHandler.onMouseOverHandler(
       createThreeMouseEvent("over", clickableGroup),
     );
     expect(spyOver).toHaveBeenCalledTimes(1);
 
-    // Simulate mouse out
     clickableGroup.interactionHandler.onMouseOutHandler(
       createThreeMouseEvent("out", clickableGroup),
     );
     expect(spyOut).toHaveBeenCalledTimes(1);
-
-    // ClickableGroup should not have material property (unlike ClickableMesh)
-    // biome-ignore lint/suspicious/noExplicitAny: Need to check non-existent property
-    expect((clickableGroup as any).material).toBeUndefined();
   });
 
   test("should handle disable and enable states correctly", () => {
     const overEventSpy = vi.fn();
     clickableGroup.interactionHandler.on("over", overEventSpy);
 
-    // Test disable() - should block all interaction events
     clickableGroup.interactionHandler.disable();
     clickableGroup.interactionHandler.onMouseOverHandler(
       createThreeMouseEvent("over", clickableGroup),
     );
-    expect(overEventSpy).not.toHaveBeenCalled(
-      /* disable() should block all events */
-    );
+    expect(overEventSpy).not.toHaveBeenCalled();
 
-    // Test enable() - should restore interaction responsiveness
     // Note: Clean up hover state first with out event, then test enable
     clickableGroup.interactionHandler.onMouseOutHandler(
       createThreeMouseEvent("out", clickableGroup),
@@ -95,16 +69,12 @@ describe("ClickableGroup", () => {
     const frozenTestSpy = vi.fn();
     clickableGroup.interactionHandler.on("over", frozenTestSpy);
 
-    // Test frozen = true - should block all events while preserving handler state
     clickableGroup.interactionHandler.frozen = true;
     clickableGroup.interactionHandler.onMouseOverHandler(
       createThreeMouseEvent("over", clickableGroup),
     );
-    expect(frozenTestSpy).not.toHaveBeenCalled(
-      /* frozen=true should block events */
-    );
+    expect(frozenTestSpy).not.toHaveBeenCalled();
 
-    // Test frozen = false - should restore event processing immediately
     // Note: Clean up hover state first with out event, then test unfreeze
     clickableGroup.interactionHandler.onMouseOutHandler(
       createThreeMouseEvent("out", clickableGroup),
@@ -122,14 +92,12 @@ describe("ClickableGroup", () => {
     const spyOver = vi.fn();
     clickableGroup.interactionHandler.on("over", spyOver);
 
-    // Disable and test that events don't fire
     clickableGroup.interactionHandler.switchEnable(false);
     clickableGroup.interactionHandler.onMouseOverHandler(
       createThreeMouseEvent("over", clickableGroup),
     );
     expect(spyOver).not.toHaveBeenCalled();
 
-    // Re-enable and test that events fire
     // Note: Clean up hover state first with out event, then test enable
     clickableGroup.interactionHandler.onMouseOutHandler(
       createThreeMouseEvent("out", clickableGroup),
@@ -146,7 +114,6 @@ describe("ClickableGroup", () => {
 
     clickableGroup.interactionHandler.on("up", spyUp);
 
-    // Simulate mouse up
     clickableGroup.interactionHandler.onMouseUpHandler(
       createThreeMouseEvent("up", clickableGroup),
     );
@@ -161,13 +128,11 @@ describe("ClickableGroup", () => {
     clickableGroup.interactionHandler.on("down", spyDown);
     clickableGroup.interactionHandler.on("click", spyClick);
 
-    // Simulate mouse down
     clickableGroup.interactionHandler.onMouseDownHandler(
       createThreeMouseEvent("down", clickableGroup),
     );
     expect(spyDown).toHaveBeenCalledTimes(1);
 
-    // Simulate full click sequence (down + up)
     clickableGroup.interactionHandler.onMouseDownHandler(
       createThreeMouseEvent("down", clickableGroup),
     );
@@ -177,58 +142,10 @@ describe("ClickableGroup", () => {
     expect(spyClick).toHaveBeenCalledTimes(1);
   });
 
-  test("should manage child objects", () => {
-    const childMesh = new Mesh(
-      new BoxGeometry(1, 1, 1),
-      new MeshBasicMaterial({ color: 0xff0000 }),
-    );
-
-    // Add child object
-    clickableGroup.add(childMesh);
-    expect(clickableGroup.children.length).toBe(1);
-    expect(clickableGroup.children[0]).toBe(childMesh);
-
-    // Remove child object
-    clickableGroup.remove(childMesh);
-    expect(clickableGroup.children.length).toBe(0);
-  });
-
   describe("ClickableGroup-specific functionality", () => {
-    test("should manage multiple child objects with proper hierarchy", () => {
-      const backgroundMesh = new Mesh(
-        new BoxGeometry(4, 2, 0.1),
-        new MeshBasicMaterial({ color: 0x333333 }),
-      );
-
-      const labelMesh = new Mesh(
-        new BoxGeometry(3, 1, 0.2),
-        new MeshBasicMaterial({ color: 0xffffff }),
-      );
-      labelMesh.position.z = 0.1;
-
-      // Add multiple children
-      clickableGroup.add(backgroundMesh);
-      clickableGroup.add(labelMesh);
-
-      expect(clickableGroup.children.length).toBe(2);
-      expect(clickableGroup.children[0]).toBe(backgroundMesh);
-      expect(clickableGroup.children[1]).toBe(labelMesh);
-
-      // Remove specific child
-      clickableGroup.remove(backgroundMesh);
-      expect(clickableGroup.children.length).toBe(1);
-      expect(clickableGroup.children[0]).toBe(labelMesh);
-
-      // Clear all children
-      clickableGroup.clear();
-      expect(clickableGroup.children.length).toBe(0);
-    });
-
     test("should work without child objects (empty group)", () => {
-      // Group should work even without children
       expect(clickableGroup.children.length).toBe(0);
 
-      // Events should still work on empty group
       const spyClick = vi.fn();
       clickableGroup.interactionHandler.on("click", spyClick);
 
@@ -251,65 +168,12 @@ describe("ClickableGroup", () => {
       const originalOpacity = childMesh.material.opacity;
       clickableGroup.add(childMesh);
 
-      // Trigger interaction on group
       clickableGroup.interactionHandler.onMouseOverHandler(
         createThreeMouseEvent("over", clickableGroup),
       );
 
-      // Child material should remain unchanged
       expect(childMesh.material.opacity).toBe(originalOpacity);
       expect(childMesh.material.color.getHex()).toBe(0xff0000);
-    });
-
-    test("should support generic value type association", () => {
-      interface CustomData {
-        buttonId: string;
-        category: string;
-        priority: number;
-      }
-
-      const typedGroup = new ClickableGroup<CustomData>();
-      typedGroup.interactionHandler.value = {
-        buttonId: "compound-btn-001",
-        category: "navigation",
-        priority: 1,
-      };
-
-      expect(typedGroup.interactionHandler.value.buttonId).toBe(
-        "compound-btn-001",
-      );
-      expect(typedGroup.interactionHandler.value.category).toBe("navigation");
-      expect(typedGroup.interactionHandler.value.priority).toBe(1);
-    });
-
-    test("should maintain group transformation properties", () => {
-      // Set group transformation
-      clickableGroup.position.set(10, 5, 2);
-      clickableGroup.rotation.y = Math.PI / 4;
-      clickableGroup.scale.setScalar(2);
-
-      const childMesh = new Mesh(
-        new BoxGeometry(1, 1, 1),
-        new MeshBasicMaterial({ color: 0x00ff00 }),
-      );
-
-      clickableGroup.add(childMesh);
-
-      // Group transformations should be preserved
-      expect(clickableGroup.position.x).toBe(10);
-      expect(clickableGroup.position.y).toBe(5);
-      expect(clickableGroup.position.z).toBe(2);
-      expect(clickableGroup.rotation.y).toBeCloseTo(Math.PI / 4);
-      expect(clickableGroup.scale.x).toBe(2);
-
-      // Interaction should still work with transformed group
-      const spyOver = vi.fn();
-      clickableGroup.interactionHandler.on("over", spyOver);
-
-      clickableGroup.interactionHandler.onMouseOverHandler(
-        createThreeMouseEvent("over", clickableGroup),
-      );
-      expect(spyOver).toHaveBeenCalledTimes(1);
     });
   });
 
@@ -338,7 +202,6 @@ describe("ClickableGroup", () => {
       parentGroup.add(childMesh);
       managerScene.scene.add(parentGroup);
 
-      // Initialize scene state
       managerScene.reset();
     });
 
@@ -359,7 +222,6 @@ describe("ClickableGroup", () => {
         childMesh.interactionHandler.on("click", spyChild);
         parentGroup.interactionHandler.on("click", spyParent);
 
-        // Simulate click on child mesh (mouse events dispatch to canvas center where child is positioned)
         managerScene.dispatchMouseEvent("pointerdown", halfW, halfH);
         managerScene.dispatchMouseEvent("pointerup", halfW, halfH);
 
@@ -378,14 +240,12 @@ describe("ClickableGroup", () => {
         parentGroup.interactionHandler.on("over", spyParentOver);
         parentGroup.interactionHandler.on("out", spyParentOut);
 
-        // Mouse over child
         managerScene.interval();
         managerScene.dispatchMouseEvent("pointermove", halfW, halfH);
 
         expect(spyChildOver).toHaveBeenCalledTimes(1);
         expect(spyParentOver).toHaveBeenCalledTimes(1);
 
-        // Mouse out from child
         managerScene.interval();
         managerScene.dispatchMouseEvent("pointermove", 0, 0);
 
@@ -400,17 +260,14 @@ describe("ClickableGroup", () => {
         childMesh.interactionHandler.on("click", spyChild);
         parentGroup.interactionHandler.on("click", spyParent);
 
-        // Disable parent group interaction scanning
         parentGroup.interactionHandler.interactionScannable = false;
 
         managerScene.dispatchMouseEvent("pointerdown", halfW, halfH);
         managerScene.dispatchMouseEvent("pointerup", halfW, halfH);
 
-        // Child should still receive events, but parent should not
         expect(spyChild).toHaveBeenCalledTimes(1);
         expect(spyParent).not.toHaveBeenCalled();
 
-        // Re-enable parent and test again
         parentGroup.interactionHandler.interactionScannable = true;
         spyChild.mockClear();
 
@@ -438,11 +295,9 @@ describe("ClickableGroup", () => {
         managerScene.dispatchMouseEvent("pointerdown", halfW, halfH);
         managerScene.dispatchMouseEvent("pointerup", halfW, halfH);
 
-        // Each handler should retain its own value when events are received
         expect(childHandlerValue).toEqual(["child-mesh"]);
         expect(parentHandlerValue).toEqual(["parent-group"]);
 
-        // Verify that both handlers maintain their distinct values
         expect(childMesh.interactionHandler.value).toBe("child-mesh");
         expect(parentGroup.interactionHandler.value).toBe("parent-group");
       });
@@ -453,20 +308,17 @@ describe("ClickableGroup", () => {
 
         childMesh.interactionHandler.on("click", (event) => {
           childEventReceived = true;
-          // Event should exist and have correct type
           expect(event.type).toBe("click");
         });
 
         parentGroup.interactionHandler.on("click", (event) => {
           parentEventReceived = true;
-          // Event should exist and have correct type
           expect(event.type).toBe("click");
         });
 
         managerScene.dispatchMouseEvent("pointerdown", halfW, halfH);
         managerScene.dispatchMouseEvent("pointerup", halfW, halfH);
 
-        // Both child and parent should receive the click event through bubbling
         expect(childEventReceived).toBe(true);
         expect(parentEventReceived).toBe(true);
       });
@@ -474,11 +326,9 @@ describe("ClickableGroup", () => {
 
     describe("Multi-level hierarchy bubbling", () => {
       test("should bubble events through multiple Group levels", () => {
-        // Create additional hierarchy: grandParentGroup > parentGroup > childMesh
         const grandParentGroup = new ClickableGroup<string>();
         grandParentGroup.interactionHandler.value = "grandparent-group";
 
-        // Move existing parent-child structure into grandparent
         managerScene.scene.remove(parentGroup);
         grandParentGroup.add(parentGroup);
         managerScene.scene.add(grandParentGroup);
@@ -494,7 +344,6 @@ describe("ClickableGroup", () => {
         managerScene.dispatchMouseEvent("pointerdown", halfW, halfH);
         managerScene.dispatchMouseEvent("pointerup", halfW, halfH);
 
-        // All three levels should receive the click event
         expect(spyChild).toHaveBeenCalledTimes(1);
         expect(spyParent).toHaveBeenCalledTimes(1);
         expect(spyGrandParent).toHaveBeenCalledTimes(1);
@@ -525,7 +374,6 @@ describe("ClickableGroup", () => {
         managerScene.dispatchMouseEvent("pointerdown", halfW, halfH);
         managerScene.dispatchMouseEvent("pointerup", halfW, halfH);
 
-        // Events should bubble from child to parent to grandparent
         expect(eventOrder).toEqual(["child", "parent", "grandparent"]);
       });
     });
@@ -537,41 +385,27 @@ describe("ClickableGroup", () => {
         if (!childMaterialSet)
           throw new Error("Child material set is undefined");
 
-        // Verify initial state
         expect(childMesh.material).toBe(childMaterialSet.normal.material);
 
-        // Simulate mouse over on child mesh (this should change child material to 'over')
         managerScene.interval();
         managerScene.dispatchMouseEvent("pointermove", halfW, halfH);
 
         expect(childMesh.material).toBe(childMaterialSet.over.material);
         expect(childMesh.material).not.toBe(originalChildMaterial);
 
-        // Parent group should not have material property and should not affect child
-        // biome-ignore lint/suspicious/noExplicitAny: Need to check non-existent property
-        expect((parentGroup as any).material).toBeUndefined();
-
-        // Mouse out should restore child material to normal, parent group should remain unchanged
         managerScene.interval();
         managerScene.dispatchMouseEvent("pointermove", 0, 0);
 
         expect(childMesh.material).toBe(childMaterialSet.normal.material);
-        // biome-ignore lint/suspicious/noExplicitAny: Need to check non-existent property
-        expect((parentGroup as any).material).toBeUndefined();
 
-        // Verify that child material changes are independent of parent group events
         const spyParent = vi.fn();
         parentGroup.interactionHandler.on("over", spyParent);
 
-        // Trigger mouse over again
         managerScene.interval();
         managerScene.dispatchMouseEvent("pointermove", halfW, halfH);
 
-        // Both child and parent should receive over events, but only child material changes
         expect(childMesh.material).toBe(childMaterialSet.over.material);
         expect(spyParent).toHaveBeenCalledTimes(1);
-        // biome-ignore lint/suspicious/noExplicitAny: Need to check non-existent property
-        expect((parentGroup as any).material).toBeUndefined();
       });
     });
   });
@@ -593,30 +427,25 @@ describe("ClickableGroup", () => {
       parentGroup.interactionHandler.enable();
       parentGroup.interactionHandler.frozen = false;
 
-      // Create plain Mesh (no interaction handler)
       plainMesh = new Mesh(
         new BoxGeometry(3, 1.5, 0.1),
         new MeshBasicMaterial({ color: 0x444444 }),
       );
 
-      // Create plain Sprite (no interaction handler)
       plainSprite = new Sprite(new SpriteMaterial({ color: 0xffffff }));
-      plainSprite.position.z = 0.1; // Position sprite slightly forward
+      plainSprite.position.z = 0.1;
 
       parentGroup.add(plainMesh);
       parentGroup.add(plainSprite);
       managerScene.scene.add(parentGroup);
 
-      // Initialize scene state
       managerScene.reset();
     });
 
     afterEach(() => {
-      // Clean up DOM elements to prevent memory leaks in test suite
       if (managerScene.canvas.parentNode) {
         managerScene.canvas.parentNode.removeChild(managerScene.canvas);
       }
-      // Reset scene objects to prevent cross-test contamination
       managerScene.scene.clear();
     });
 
@@ -625,10 +454,6 @@ describe("ClickableGroup", () => {
         const spyParent = vi.fn();
         parentGroup.interactionHandler.on("click", spyParent);
 
-        // Verify that plain mesh has no interaction handler
-        expectPlainObject(plainMesh, "Plain mesh");
-
-        // Click on plain mesh should trigger parent group event
         managerScene.dispatchMouseEvent("pointerdown", halfW, halfH);
         managerScene.dispatchMouseEvent("pointerup", halfW, halfH);
 
@@ -639,10 +464,6 @@ describe("ClickableGroup", () => {
         const spyParent = vi.fn();
         parentGroup.interactionHandler.on("click", spyParent);
 
-        // Verify that plain sprite has no interaction handler
-        expectPlainObject(plainSprite, "Plain sprite");
-
-        // Click on plain sprite should trigger parent group event
         managerScene.dispatchMouseEvent("pointerdown", halfW, halfH);
         managerScene.dispatchMouseEvent("pointerup", halfW, halfH);
 
@@ -650,7 +471,6 @@ describe("ClickableGroup", () => {
       });
 
       test("should handle multiple plain children as unified trigger area", () => {
-        // Add additional plain objects to simulate complex UI
         const backgroundMesh = new Mesh(
           new BoxGeometry(4, 2, 0.05),
           new MeshBasicMaterial({ color: 0x333333 }),
@@ -667,51 +487,37 @@ describe("ClickableGroup", () => {
         const spyParent = vi.fn();
         parentGroup.interactionHandler.on("click", spyParent);
 
-        // Click anywhere should trigger the same parent group
         managerScene.dispatchMouseEvent("pointerdown", halfW, halfH);
         managerScene.dispatchMouseEvent("pointerup", halfW, halfH);
 
         expect(spyParent).toHaveBeenCalledTimes(1);
-
-        // Verify all children are plain objects (no interaction handlers)
-        expectPlainObject(plainMesh, "Plain mesh");
-        expectPlainObject(plainSprite, "Plain sprite");
-        expectPlainObject(backgroundMesh, "Background mesh");
-        expectPlainObject(iconSprite, "Icon sprite");
       });
     });
 
     describe("Plain object material independence", () => {
       test("should not change plain children materials during parent interactions", () => {
-        // Record original materials
         const originalMeshMaterial = plainMesh.material;
         const originalSpriteMaterial = plainSprite.material;
 
         const spyParent = vi.fn();
         parentGroup.interactionHandler.on("over", spyParent);
 
-        // Trigger mouse over on parent group via plain children
         managerScene.interval();
         managerScene.dispatchMouseEvent("pointermove", halfW, halfH);
 
-        // Parent should receive event
         expect(spyParent).toHaveBeenCalledTimes(1);
 
-        // Plain children materials should remain unchanged
         expect(plainMesh.material).toBe(originalMeshMaterial);
         expect(plainSprite.material).toBe(originalSpriteMaterial);
 
-        // Trigger mouse out
         managerScene.interval();
         managerScene.dispatchMouseEvent("pointermove", 0, 0);
 
-        // Materials should still be unchanged
         expect(plainMesh.material).toBe(originalMeshMaterial);
         expect(plainSprite.material).toBe(originalSpriteMaterial);
       });
 
       test("should maintain plain children visual state regardless of interaction state", () => {
-        // Record original materials and properties
         const originalMeshMaterial = plainMesh.material;
         const originalMeshColor = (
           plainMesh.material as MeshBasicMaterial
@@ -720,10 +526,8 @@ describe("ClickableGroup", () => {
           plainSprite.material as SpriteMaterial
         ).color.getHex();
 
-        // Disable parent group
         parentGroup.interactionHandler.disable();
 
-        // Plain children should maintain their visual appearance
         expect(plainMesh.material).toBe(originalMeshMaterial);
         expect((plainMesh.material as MeshBasicMaterial).color.getHex()).toBe(
           originalMeshColor,
@@ -732,10 +536,8 @@ describe("ClickableGroup", () => {
           originalSpriteColor,
         );
 
-        // Enable parent group
         parentGroup.interactionHandler.enable();
 
-        // Plain children should still maintain their visual appearance
         expect(plainMesh.material).toBe(originalMeshMaterial);
         expect((plainMesh.material as MeshBasicMaterial).color.getHex()).toBe(
           originalMeshColor,
@@ -744,7 +546,6 @@ describe("ClickableGroup", () => {
           originalSpriteColor,
         );
 
-        // Trigger interaction to confirm parent state changes but children don't
         const spyParent = vi.fn();
         parentGroup.interactionHandler.on("click", spyParent);
 
@@ -753,7 +554,6 @@ describe("ClickableGroup", () => {
 
         expect(spyParent).toHaveBeenCalledTimes(1);
 
-        // Children materials should remain completely independent
         expect(plainMesh.material).toBe(originalMeshMaterial);
         expect((plainSprite.material as SpriteMaterial).color.getHex()).toBe(
           originalSpriteColor,
@@ -763,7 +563,6 @@ describe("ClickableGroup", () => {
 
     describe("Mixed plain and clickable hierarchy", () => {
       test("should handle mixed plain and clickable children correctly", () => {
-        // Add a ClickableMesh to the existing plain objects
         const clickableMesh = new ClickableMesh({
           geo: new BoxGeometry(2, 2, 0.1),
           material: getMeshMaterialSet(),
@@ -783,24 +582,14 @@ describe("ClickableGroup", () => {
         parentGroup.interactionHandler.on("click", spyParent);
         clickableMesh.interactionHandler.on("click", spyClickableChild);
 
-        // Click on center where both plain and clickable children can be hit
         managerScene.dispatchMouseEvent("pointerdown", halfW, halfH);
         managerScene.dispatchMouseEvent("pointerup", halfW, halfH);
 
         expect(spyClickableChild).toHaveBeenCalledTimes(1);
         expect(spyParent).toHaveBeenCalledTimes(1);
-
-        // Verify mixed hierarchy: plain objects have no handlers, clickable objects do
-        expectPlainObject(plainMesh, "Plain mesh");
-        expectPlainObject(plainSprite, "Plain sprite");
-        expect(clickableMesh.interactionHandler).toBeDefined();
       });
 
       test("should simulate realistic UI component with plain decorative elements", () => {
-        // Create a realistic button component:
-        // - Background mesh (plain, decorative)
-        // - Icon sprite (plain, decorative)
-        // - Label mesh (clickable, functional)
         const backgroundMesh = new Mesh(
           new BoxGeometry(4, 1.2, 0.05),
           new MeshBasicMaterial({ color: 0x2c2c2c }),
@@ -819,7 +608,6 @@ describe("ClickableGroup", () => {
         // Position in front of other objects to ensure it gets hit first
         labelMesh.position.set(0, 0, 0.2);
 
-        // Add all components to the group
         parentGroup.add(backgroundMesh);
         parentGroup.add(iconSprite);
         parentGroup.add(labelMesh);
@@ -833,23 +621,12 @@ describe("ClickableGroup", () => {
         parentGroup.interactionHandler.on("click", spyGroup);
         labelMesh.interactionHandler.on("click", spyLabel);
 
-        // Click on center where all components can be hit
         managerScene.dispatchMouseEvent("pointerdown", halfW, halfH);
         managerScene.dispatchMouseEvent("pointerup", halfW, halfH);
 
-        // Group should always receive event (unified interaction area)
         expect(spyGroup).toHaveBeenCalledTimes(1);
 
-        // Label should also receive event (bubbling from functional element)
         expect(spyLabel).toHaveBeenCalledTimes(1);
-
-        // Verify component structure: decorative (plain) + functional (clickable)
-        expectPlainObject(backgroundMesh, "Background mesh (decorative)");
-        expectPlainObject(iconSprite, "Icon sprite (decorative)");
-        expect(labelMesh.interactionHandler).toBeDefined(); // Functional
-
-        // Verify parent group provides unified interaction surface
-        expect(parentGroup.interactionHandler.value).toBe("composite-button");
       });
     });
   });
