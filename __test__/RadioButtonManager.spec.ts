@@ -1,17 +1,3 @@
-/**
- * Comprehensive test suite for RadioButtonManager functionality.
- *
- * Test Environment: Vitest + WebDriverIO + Chrome (headless)
- * Test Approach: Logic-focused testing with programmatic interaction
- *
- * This suite tests manager-specific features independent of UI implementation (Mesh/Sprite).
- * Tests verify exclusive selection behavior, event emission, and handler management through
- * direct API calls and programmatic event simulation rather than DOM mouse interactions.
- *
- * For actual mouse interaction testing, see RadioMesh.spec.ts and RadioSprite.spec.ts
- * which use testRadioSelectionWithMouse() utility for browser automation.
- */
-
 import { BoxGeometry } from "three";
 import {
   afterAll,
@@ -29,7 +15,6 @@ import {
 } from "../src/index.js";
 import { getMeshMaterialSet } from "./Materials.js";
 
-// Suite-scoped spy for console.warn with proper setup/teardown
 let _spyWarn: ReturnType<typeof vi.spyOn>;
 
 describe("RadioButtonManager", () => {
@@ -48,9 +33,6 @@ describe("RadioButtonManager", () => {
     _spyWarn.mockRestore();
   });
 
-  /**
-   * Helper function to create test radio buttons with specific values
-   */
   const createTestButton = (value: string): RadioButtonMesh<string> => {
     const button = new RadioButtonMesh<string>({
       geo: new BoxGeometry(1, 1, 1),
@@ -240,10 +222,8 @@ describe("RadioButtonManager", () => {
       const handler2 = button2.interactionHandler;
       const handler3 = button3.interactionHandler;
 
-      // Select first button
       manager.select(handler1);
 
-      // Select second button - should deselect first
       manager.select(handler2);
 
       expect(manager.selected, "Manager should now have button2 selected").toBe(
@@ -254,7 +234,6 @@ describe("RadioButtonManager", () => {
         "Selected value should be 'option2'",
       ).toBe("option2");
 
-      // Check exclusive behavior
       expect(
         handler1.selection,
         "Previously selected button should be deselected",
@@ -285,7 +264,6 @@ describe("RadioButtonManager", () => {
       const spySelect = vi.fn();
       manager.on("select", spySelect);
 
-      // Initial selection
       manager.select(handler1);
       expect(
         spySelect,
@@ -294,7 +272,6 @@ describe("RadioButtonManager", () => {
 
       spySelect.mockClear();
 
-      // Attempt re-selection
       manager.select(handler1);
       expect(
         spySelect,
@@ -361,9 +338,7 @@ describe("RadioButtonManager", () => {
       const spySelect = vi.fn();
       manager.on("select", spySelect);
 
-      // Select first button
       manager.select(handler1);
-      // Select second button
       manager.select(handler2);
 
       expect(
@@ -387,7 +362,6 @@ describe("RadioButtonManager", () => {
       const spyManagerSelect = vi.fn();
       manager.on("select", spyManagerSelect);
 
-      // Simulate handler emitting select event (as would happen from mouse interaction)
       handler1.emit("select", {
         type: "select",
         interactionHandler: handler1,
@@ -414,7 +388,6 @@ describe("RadioButtonManager", () => {
       const spyManagerSelect = vi.fn();
       manager.on("select", spyManagerSelect);
 
-      // Simulate handler emitting select event with isSelected=false (deselection)
       handler1.emit("select", {
         type: "select",
         interactionHandler: handler1,
@@ -495,18 +468,6 @@ describe("RadioButtonManager", () => {
   });
 
   describe("Edge Cases and Error Handling", () => {
-    test("should handle empty manager operations", () => {
-      // These reads should not throw and should reflect initial state
-      expect(
-        manager.selected,
-        "Empty manager should have no selection",
-      ).toBeUndefined();
-      expect(
-        manager.interactionHandlers,
-        "Empty manager should have empty handlers array",
-      ).toEqual([]);
-    });
-
     test("should handle multiple manager instances independently", () => {
       const manager1 = new RadioButtonManager<string>();
       const manager2 = new RadioButtonManager<string>();
@@ -549,7 +510,6 @@ describe("RadioButtonManager", () => {
       const spySelect = vi.fn();
       manager.on("select", spySelect);
 
-      // Rapid successive selections
       manager.select(buttons[0].interactionHandler);
       manager.select(buttons[1].interactionHandler);
       manager.select(buttons[2].interactionHandler);
@@ -586,11 +546,9 @@ describe("RadioButtonManager", () => {
       const handler2 = button2.interactionHandler;
       manager.addButton(button1, button2);
 
-      // Initial state
       expect(handler1.selection, "Handler should start unselected").toBe(false);
       expect(handler1.isFrozen, "Handler should start unfrozen").toBe(false);
 
-      // After selection
       manager.select(handler1);
       expect(
         handler1.selection,
@@ -605,7 +563,6 @@ describe("RadioButtonManager", () => {
         false,
       );
 
-      // After switching selection
       manager.select(handler2);
       expect(
         handler1.selection,
@@ -624,37 +581,13 @@ describe("RadioButtonManager", () => {
       );
     });
 
-    test("should maintain handler event listener registration", () => {
-      const button = createTestButton("listener-test");
-      const handler = button.interactionHandler;
-      manager.addButton(button);
-
-      // Simulate handler emitting select event
-      const spyManagerSelect = vi.fn();
-      manager.on("select", spyManagerSelect);
-
-      handler.emit("select", {
-        type: "select",
-        interactionHandler: handler,
-        isSelected: true,
-        pointerEvent: null,
-      } as ThreeMouseEvent<string>);
-
-      expect(
-        spyManagerSelect,
-        "Manager should respond to handler events",
-      ).toHaveBeenCalledTimes(1);
-    });
-
     test("should remove event listeners when handler is removed", () => {
       const button = createTestButton("remove-listener-test");
       const handler = button.interactionHandler;
       manager.addButton(button);
 
-      // Remove the handler
       manager.removeInteractionHandler(handler);
 
-      // Emit event from removed handler - manager should not respond
       const spyManagerSelect = vi.fn();
       manager.on("select", spyManagerSelect);
 
@@ -678,7 +611,6 @@ describe("RadioButtonManager", () => {
       manager.addButton(button);
       const handler = button.interactionHandler;
 
-      // Select button in normal state
       manager.select(handler);
 
       expect(handler.selection, "Handler should be selected").toBe(true);
@@ -695,7 +627,6 @@ describe("RadioButtonManager", () => {
       const handler = button.interactionHandler;
       const matSet = handler.materialSet;
 
-      // Simulate hover state before selection
       handler.onMouseOverHandler({
         type: "over",
         interactionHandler: handler,
@@ -708,7 +639,6 @@ describe("RadioButtonManager", () => {
         "Should have over material before selection",
       ).toBe(matSet?.over.material);
 
-      // Select button while in hover state
       manager.select(handler);
 
       expect(handler.selection, "Handler should be selected").toBe(true);
@@ -731,14 +661,12 @@ describe("RadioButtonManager", () => {
       const handler2 = button2.interactionHandler;
       const matSet1 = handler1.materialSet;
 
-      // Select first button
       manager.select(handler1);
       expect(
         button1.material,
         "Should have normalSelect after initial selection",
       ).toBe(matSet1?.normalSelect.material);
 
-      // Simulate hover on selected frozen button
       handler1.onMouseOverHandler({
         type: "over",
         interactionHandler: handler1,
@@ -750,7 +678,6 @@ describe("RadioButtonManager", () => {
         "Selected frozen button should maintain normalSelect despite hover",
       ).toBe(matSet1?.normalSelect.material);
 
-      // Switch to second button
       manager.select(handler2);
 
       expect(handler1.selection, "First handler should be deselected").toBe(
@@ -770,16 +697,13 @@ describe("RadioButtonManager", () => {
       const button2 = createTestButton("option2");
       manager.addButton(button1, button2);
 
-      // Get the array reference
       const handlersArray = manager.interactionHandlers;
       const originalLength = handlersArray.length;
 
-      // Attempt destructive operations on the returned array
       handlersArray.push(createTestButton("malicious").interactionHandler);
       handlersArray.pop();
       handlersArray.splice(0, 1);
 
-      // Verify internal state is unchanged
       expect(
         manager.interactionHandlers.length,
         "Internal array should not be affected by external mutations",

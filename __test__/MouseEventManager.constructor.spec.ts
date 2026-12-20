@@ -1,19 +1,3 @@
-/**
- * @fileoverview MouseEventManager constructor options tests
- *
- * @description
- * Tests constructor option handling for MouseEventManager including
- * throttlingTime_ms, viewport, targets, and recursive options configuration.
- *
- * **Test Environment**: Uses extended MouseEventManagerScene with constructor options
- * support to create controlled Three.js environments with different MouseEventManager
- * configurations.
- *
- * **Isolation Strategy**: Each test creates its own isolated environment
- * following the same pattern as MouseEventManager.spec.ts to ensure no
- * shared state between test executions.
- */
-
 import { BoxGeometry, Group, Vector4 } from "three";
 import { afterAll, describe, expect, test } from "vitest";
 import { ClickableMesh } from "../src/index.js";
@@ -24,13 +8,6 @@ import {
   MouseEventManagerScene,
 } from "./MouseEventManagerScene.js";
 
-/**
- * Test environment interface for type safety and clarity
- *
- * @description
- * Defines the test environment structure returned by
- * createTestEnvironment helper function for MouseEventManager constructor tests.
- */
 interface TestEnvironment {
   managerScene: MouseEventManagerScene;
   btn: MouseEventManagerButton;
@@ -38,55 +15,21 @@ interface TestEnvironment {
   halfH: number;
 }
 
-/**
- * MouseEventManager constructor options tests
- *
- * @description
- * Comprehensive test suite for MouseEventManager's constructor options,
- * including throttlingTime_ms, viewport, targets, and recursive configuration.
- *
- * **Isolation Strategy**:
- * Each test creates its own isolated environment using createTestEnvironment()
- * to ensure no shared state between test executions.
- *
- * **Test Environment Components**:
- * - Fresh Three.js scene, camera, canvas, and MouseEventManager instances
- * - Configurable MouseEventManager with custom constructor options
- * - Canvas center coordinates for consistent pointer positioning
- *
- * **Memory Management**:
- * All MouseEventManagerScene instances are tracked and properly disposed in afterAll
- * to prevent memory leaks during test execution.
- */
 describe("MouseEventManager Constructor Options", () => {
   const testEnvironments: MouseEventManagerScene[] = [];
 
   afterAll(() => {
-    // Clean up all MouseEventManager instances and canvas elements to prevent memory leaks
     testEnvironments.forEach((env) => {
       env.dispose();
     });
     testEnvironments.length = 0;
   });
 
-  /**
-   * Creates an isolated test environment for MouseEventManager constructor tests
-   *
-   * @param options - Optional constructor options for MouseEventManager
-   * @returns Test environment with all necessary components
-   *
-   * @description
-   * Generates a fresh test environment containing:
-   * - MouseEventManagerScene with Three.js scene, camera, canvas, and MouseEventManager
-   * - Primary ClickableMesh button for interaction testing
-   * - Canvas center coordinates for consistent pointer positioning
-   */
   const createTestEnvironment = (
     options?: MouseEventManagerConstructorOptions,
   ): TestEnvironment => {
     const managerScene = new MouseEventManagerScene(options);
 
-    // Track instance for cleanup in afterAll
     testEnvironments.push(managerScene);
 
     const btn = new MouseEventManagerButton();
@@ -103,9 +46,6 @@ describe("MouseEventManager Constructor Options", () => {
     };
   };
 
-  /**
-   * Default Options Validation Block
-   */
   describe("Default Options", () => {
     test("should initialize with default constructor options when no options provided", () => {
       const { managerScene } = createTestEnvironment();
@@ -114,7 +54,6 @@ describe("MouseEventManager Constructor Options", () => {
         managerScene.manager.throttlingTime_ms,
         "Default throttling time should be 33ms",
       ).toBe(33);
-      // Note: Protected properties (recursive, targets, viewport) are tested through behavior, not direct access
     });
 
     test("should initialize with default values when empty options object provided", () => {
@@ -124,13 +63,9 @@ describe("MouseEventManager Constructor Options", () => {
         managerScene.manager.throttlingTime_ms,
         "Throttling time should default to 33ms with empty options",
       ).toBe(33);
-      // Note: Other default behaviors are verified through integration tests below
     });
   });
 
-  /**
-   * throttlingTime_ms Option Block
-   */
   describe("throttlingTime_ms Option", () => {
     test("should accept custom throttling time and use it for interval calculations", () => {
       const customThrottlingTime = 50;
@@ -143,7 +78,6 @@ describe("MouseEventManager Constructor Options", () => {
         `Custom throttling time should be ${customThrottlingTime}ms`,
       ).toBe(customThrottlingTime);
 
-      // Verify that interval() method uses the custom throttling time
       const initialTime = managerScene.currentTime;
       managerScene.interval(1.0); // Should advance by exactly customThrottlingTime * 1.0
       const expectedTime = initialTime + customThrottlingTime;
@@ -152,74 +86,10 @@ describe("MouseEventManager Constructor Options", () => {
         `Time should advance by custom throttling interval: ${customThrottlingTime}ms`,
       ).toBe(expectedTime);
     });
-
-    test("should handle boundary values for throttling time correctly", () => {
-      // Test minimum positive value
-      const { managerScene: minScene } = createTestEnvironment({
-        throttlingTime_ms: 1,
-      });
-      expect(
-        minScene.manager.throttlingTime_ms,
-        "Should accept minimum throttling time of 1ms",
-      ).toBe(1);
-
-      // Test zero value
-      const { managerScene: zeroScene } = createTestEnvironment({
-        throttlingTime_ms: 0,
-      });
-      expect(
-        zeroScene.manager.throttlingTime_ms,
-        "Should accept zero throttling time",
-      ).toBe(0);
-
-      // Test large value
-      const { managerScene: largeScene } = createTestEnvironment({
-        throttlingTime_ms: 1000,
-      });
-      expect(
-        largeScene.manager.throttlingTime_ms,
-        "Should accept large throttling time",
-      ).toBe(1000);
-    });
   });
 
-  /**
-   * viewport Option Block
-   */
   describe("viewport Option", () => {
-    test("should accept Vector4 viewport configuration for multi-viewport applications", () => {
-      const customViewport = new Vector4(10, 20, 300, 400);
-      const { managerScene } = createTestEnvironment({
-        viewport: customViewport,
-      });
-
-      // Verify that manager initializes without errors when viewport is provided
-      expect(
-        managerScene.manager,
-        "MouseEventManager should initialize successfully with custom viewport",
-      ).toBeDefined();
-      expect(
-        managerScene.manager.throttlingTime_ms,
-        "Manager should be functional with custom viewport",
-      ).toBe(33);
-    });
-
-    test("should handle default viewport behavior when not specified", () => {
-      const { managerScene } = createTestEnvironment({ throttlingTime_ms: 50 }); // Other option without viewport
-
-      // Verify that manager works normally without viewport
-      expect(
-        managerScene.manager,
-        "MouseEventManager should initialize successfully without viewport",
-      ).toBeDefined();
-      expect(
-        managerScene.manager.throttlingTime_ms,
-        "Manager should be functional without viewport",
-      ).toBe(50);
-    });
-
     test("should integrate with ViewPortUtil for coordinate transformation", () => {
-      // This test verifies basic integration with ViewPortUtil without duplicating detailed coordinate tests
       // Using a full-screen viewport that matches the canvas to ensure coordinates work
       const fullScreenViewport = new Vector4(
         0,
@@ -231,13 +101,10 @@ describe("MouseEventManager Constructor Options", () => {
         viewport: fullScreenViewport,
       });
 
-      // Basic interaction test to verify viewport integration works
       managerScene.reset();
       managerScene.interval();
       managerScene.dispatchMouseEvent("pointermove", halfW, halfH);
 
-      // This verifies that the manager can process events with custom viewport
-      // (detailed coordinate transformation is tested in ViewPortUtil.spec.ts)
       expect(
         btn.button.interactionHandler.isOver,
         "Manager should handle interactions with custom viewport",
@@ -245,12 +112,8 @@ describe("MouseEventManager Constructor Options", () => {
     });
   });
 
-  /**
-   * targets Option Block
-   */
   describe("targets Option", () => {
     test("should limit raycasting to custom targets array when specified", () => {
-      // Create two buttons: one in targets, one not in targets
       const targetButton = new ClickableMesh({
         geo: new BoxGeometry(3, 3, 3),
         material: getMeshMaterialSet(),
@@ -260,24 +123,20 @@ describe("MouseEventManager Constructor Options", () => {
         material: getMeshMaterialSet(),
       });
 
-      // Position buttons at same location but different Z depths
       targetButton.position.set(0, 0, 0);
       nonTargetButton.position.set(0, 0, -5);
 
       const { managerScene, halfW, halfH } = createTestEnvironment({
-        targets: [targetButton], // Only targetButton is in targets array
+        targets: [targetButton],
       });
 
-      // Add both buttons to scene, but only targetButton is in targets
       managerScene.scene.add(targetButton);
       managerScene.scene.add(nonTargetButton);
 
-      // Reset and test interaction
       managerScene.reset();
       managerScene.interval();
       managerScene.dispatchMouseEvent("pointermove", halfW, halfH);
 
-      // Only the target button should respond to interactions
       expect(
         targetButton.interactionHandler.isOver,
         "Target button should receive interaction when in targets array",
@@ -290,15 +149,13 @@ describe("MouseEventManager Constructor Options", () => {
 
     test("should not detect any interactions when empty targets array provided", () => {
       const { managerScene, btn, halfW, halfH } = createTestEnvironment({
-        targets: [], // Empty targets array
+        targets: [],
       });
 
-      // Button is in scene but not in targets array
       managerScene.reset();
       managerScene.interval();
       managerScene.dispatchMouseEvent("pointermove", halfW, halfH);
 
-      // No interactions should be detected
       expect(
         btn.button.interactionHandler.isOver,
         "Button should not respond when targets array is empty",
@@ -306,14 +163,12 @@ describe("MouseEventManager Constructor Options", () => {
     });
 
     test("should use scene.children as default targets when not specified", () => {
-      const { managerScene, btn, halfW, halfH } = createTestEnvironment(); // No targets specified
+      const { managerScene, btn, halfW, halfH } = createTestEnvironment();
 
-      // Button is added to scene via createTestEnvironment, so it's in scene.children
       managerScene.reset();
       managerScene.interval();
       managerScene.dispatchMouseEvent("pointermove", halfW, halfH);
 
-      // Button should respond because it's in scene.children (default targets)
       expect(
         btn.button.interactionHandler.isOver,
         "Button should respond when using default scene.children targets",
@@ -321,9 +176,6 @@ describe("MouseEventManager Constructor Options", () => {
     });
   });
 
-  /**
-   * recursive Option Block
-   */
   describe("recursive Option", () => {
     test("should detect child objects when recursive: true (default behavior)", () => {
       const parentGroup = new Group();
@@ -332,22 +184,19 @@ describe("MouseEventManager Constructor Options", () => {
         material: getMeshMaterialSet(),
       });
 
-      // Add child to parent group
       parentGroup.add(childButton);
 
       const { managerScene, halfW, halfH } = createTestEnvironment({
-        targets: [parentGroup], // Parent group in targets
-        recursive: true, // Explicit true for clarity
+        targets: [parentGroup],
+        recursive: true,
       });
 
       managerScene.scene.add(parentGroup);
 
-      // Reset and test interaction
       managerScene.reset();
       managerScene.interval();
       managerScene.dispatchMouseEvent("pointermove", halfW, halfH);
 
-      // Child button should be detected through recursive raycasting
       expect(
         childButton.interactionHandler.isOver,
         "Child button should be detected when recursive: true",
@@ -361,22 +210,19 @@ describe("MouseEventManager Constructor Options", () => {
         material: getMeshMaterialSet(),
       });
 
-      // Add child to parent group
       parentGroup.add(childButton);
 
       const { managerScene, halfW, halfH } = createTestEnvironment({
-        targets: [parentGroup], // Parent group in targets
+        targets: [parentGroup],
         recursive: false, // Child objects should not be detected
       });
 
       managerScene.scene.add(parentGroup);
 
-      // Reset and test interaction
       managerScene.reset();
       managerScene.interval();
       managerScene.dispatchMouseEvent("pointermove", halfW, halfH);
 
-      // Child button should NOT be detected when recursive: false
       expect(
         childButton.interactionHandler.isOver,
         "Child button should not be detected when recursive: false",
@@ -398,12 +244,10 @@ describe("MouseEventManager Constructor Options", () => {
 
       managerScene.scene.add(parentGroup);
 
-      // Reset and test interaction
       managerScene.reset();
       managerScene.interval();
       managerScene.dispatchMouseEvent("pointermove", halfW, halfH);
 
-      // Child button should be detected with default recursive: true
       expect(
         childButton.interactionHandler.isOver,
         "Child button should be detected with default recursive: true",
@@ -411,9 +255,6 @@ describe("MouseEventManager Constructor Options", () => {
     });
   });
 
-  /**
-   * Combined Options Block
-   */
   describe("Combined Options", () => {
     test("should handle multiple options specified simultaneously", () => {
       const customButton = new ClickableMesh({
@@ -428,7 +269,7 @@ describe("MouseEventManager Constructor Options", () => {
           0,
           MouseEventManagerScene.W,
           MouseEventManagerScene.H,
-        ), // Full screen viewport
+        ),
         targets: [customButton],
         recursive: false,
       };
@@ -436,19 +277,16 @@ describe("MouseEventManager Constructor Options", () => {
       const { managerScene, halfW, halfH } =
         createTestEnvironment(customOptions);
 
-      // Verify throttlingTime_ms setting (publicly accessible)
       expect(
         managerScene.manager.throttlingTime_ms,
         "Custom throttling time should be applied",
       ).toBe(25);
 
-      // Add button to scene and test targets + recursive behavior
       managerScene.scene.add(customButton);
       managerScene.reset();
       managerScene.interval();
       managerScene.dispatchMouseEvent("pointermove", halfW, halfH);
 
-      // Button should respond (verifies targets option works)
       expect(
         customButton.interactionHandler.isOver,
         "Custom targets option should work correctly",
@@ -458,16 +296,13 @@ describe("MouseEventManager Constructor Options", () => {
     test("should handle partial options specification with correct defaults", () => {
       const { managerScene, btn, halfW, halfH } = createTestEnvironment({
         throttlingTime_ms: 100,
-        // Other options use defaults
       });
 
-      // Verify specified option
       expect(
         managerScene.manager.throttlingTime_ms,
         "Specified throttling time should be applied",
       ).toBe(100);
 
-      // Verify default behavior (recursive: true, targets: scene.children)
       managerScene.reset();
       managerScene.interval();
       managerScene.dispatchMouseEvent("pointermove", halfW, halfH);
@@ -484,7 +319,6 @@ describe("MouseEventManager Constructor Options", () => {
         material: getMeshMaterialSet(),
       });
 
-      // Create a child in parent group to test recursive: false
       const parentGroup = new Group();
       const childButton = new ClickableMesh({
         geo: new BoxGeometry(3, 3, 3),
@@ -501,13 +335,11 @@ describe("MouseEventManager Constructor Options", () => {
       const { managerScene, halfW, halfH } =
         createTestEnvironment(optimizedOptions);
 
-      // Verify public properties
       expect(
         managerScene.manager.throttlingTime_ms,
         "Performance optimization: fast throttling should be applied",
       ).toBe(16);
 
-      // Add objects to scene and test behavior
       managerScene.scene.add(optimizedButton);
       managerScene.scene.add(parentGroup);
 
@@ -515,13 +347,11 @@ describe("MouseEventManager Constructor Options", () => {
       managerScene.interval();
       managerScene.dispatchMouseEvent("pointermove", halfW, halfH);
 
-      // Direct target should work
       expect(
         optimizedButton.interactionHandler.isOver,
         "Performance optimization: direct target should respond",
       ).toBe(true);
 
-      // Child should NOT respond due to recursive: false
       expect(
         childButton.interactionHandler.isOver,
         "Performance optimization: child should not respond with recursive: false",

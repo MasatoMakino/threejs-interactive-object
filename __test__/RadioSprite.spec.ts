@@ -7,9 +7,6 @@ import {
 import { getSpriteMaterialSet } from "./Materials.js";
 import { testRadioSelectionWithMouse } from "./RadioObject.js";
 
-/**
- * Helper function to create test radio button sprites with specific values.
- */
 const initButton = (buttonValue: unknown): RadioButtonSprite => {
   const button = new RadioButtonSprite(getSpriteMaterialSet());
   button.interactionHandler.value = buttonValue;
@@ -17,21 +14,9 @@ const initButton = (buttonValue: unknown): RadioButtonSprite => {
 };
 
 describe("RadioButtonSprite", () => {
-  test("should create radio button sprite with proper interaction handler", () => {
+  test("should start neither selected nor frozen", () => {
     const button = initButton("sprite-test");
 
-    expect(
-      button,
-      "RadioButtonSprite instance should be created",
-    ).toBeDefined();
-    expect(
-      button.interactionHandler,
-      "Should have radio button interaction handler",
-    ).toBeDefined();
-    expect(
-      button.interactionHandler.value,
-      "Handler should preserve assigned value",
-    ).toBe("sprite-test");
     expect(
       button.interactionHandler.isFrozen,
       "New radio button should not be frozen",
@@ -46,24 +31,19 @@ describe("RadioButtonSprite", () => {
     const button = initButton("sprite-event-test");
     const handler = button.interactionHandler;
 
-    // Set up event listener
     const spySelect = vi.fn();
     handler.on("select", spySelect);
 
-    // Initial state
     expect(handler.selection, "Should start unselected").toBe(false);
     expect(handler.isFrozen, "Should start unfrozen").toBe(false);
 
-    // Simulate pointer interaction (click)
     handler.onMouseClick();
 
-    // Verify state transition
     expect(handler.selection, "Should be selected after click").toBe(true);
     expect(spySelect, "Select event should be emitted").toHaveBeenCalledTimes(
       1,
     );
 
-    // Verify event payload
     const eventArg = spySelect.mock.calls[0][0] as ThreeMouseEvent<unknown>;
     expect(eventArg.type, "Event type should be 'select'").toBe("select");
     expect(
@@ -75,7 +55,6 @@ describe("RadioButtonSprite", () => {
       "Event should indicate button is selected",
     ).toBe(true);
 
-    // Test deselection (toggle behavior)
     spySelect.mockClear();
     handler.onMouseClick();
 
@@ -103,7 +82,6 @@ describe("RadioButtonSprite", () => {
 
     testManager.addButton(button1, button2, button3);
 
-    // Test mouse-driven selection integration
     testRadioSelectionWithMouse(testManager);
   });
 });

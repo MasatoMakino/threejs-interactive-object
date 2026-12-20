@@ -6,15 +6,12 @@ describe("resizeCanvasStyle", () => {
   let canvas: HTMLCanvasElement;
 
   beforeEach(() => {
-    // Create fresh DOM elements for each test
     container = document.createElement("div");
     canvas = document.createElement("canvas");
 
-    // Set default canvas pixel dimensions
     canvas.width = 800;
     canvas.height = 600;
 
-    // Reset container and canvas styles
     container.style.setProperty("margin", "0");
     container.style.setProperty("padding", "0");
     container.style.setProperty("border", "none");
@@ -28,7 +25,6 @@ describe("resizeCanvasStyle", () => {
   });
 
   afterEach(() => {
-    // Clean up DOM
     if (container.parentNode) {
       container.parentNode.removeChild(container);
     }
@@ -36,13 +32,11 @@ describe("resizeCanvasStyle", () => {
 
   describe("Aspect ratio preservation", () => {
     test("should preserve 16:9 aspect ratio when container is wider", () => {
-      // Container wider than canvas aspect ratio (letterboxing)
       container.style.width = "1600px";
       container.style.height = "800px";
 
       resizeCanvasStyle(container, canvas, 1920, 1080);
 
-      // Should fit height and letterbox horizontally
       const actualWidth = parseFloat(canvas.style.width);
       const expectedWidth = 800 * (1920 / 1080); // ≈ 1422.22
       expect(actualWidth).toBeCloseTo(expectedWidth, 2);
@@ -50,13 +44,11 @@ describe("resizeCanvasStyle", () => {
     });
 
     test("should preserve 16:9 aspect ratio when container is taller", () => {
-      // Container taller than canvas aspect ratio (pillarboxing)
       container.style.width = "800px";
       container.style.height = "600px";
 
       resizeCanvasStyle(container, canvas, 1920, 1080);
 
-      // Should fit width and pillarbox vertically
       expect(canvas.style.width).toBe("800px");
       const actualHeight = parseFloat(canvas.style.height);
       const expectedHeight = 800 / (1920 / 1080); // = 450
@@ -69,7 +61,6 @@ describe("resizeCanvasStyle", () => {
 
       resizeCanvasStyle(container, canvas, 512, 512);
 
-      // Should fit to container width (smaller dimension)
       expect(canvas.style.width).toBe("400px");
       expect(canvas.style.height).toBe("400px");
     });
@@ -80,7 +71,6 @@ describe("resizeCanvasStyle", () => {
 
       resizeCanvasStyle(container, canvas, 600, 800);
 
-      // Should fit to container height
       const actualWidth = parseFloat(canvas.style.width);
       const expectedWidth = 600 * (600 / 800); // = 450
       expect(actualWidth).toBeCloseTo(expectedWidth, 2);
@@ -98,7 +88,6 @@ describe("resizeCanvasStyle", () => {
 
       resizeCanvasStyle(container, canvas, 800, 600);
 
-      // Canvas pixel dimensions should remain unchanged - only CSS styling
       expect(canvas.width).toBe(originalWidth);
       expect(canvas.height).toBe(originalHeight);
     });
@@ -111,7 +100,6 @@ describe("resizeCanvasStyle", () => {
 
       resizeCanvasStyle(container, canvas, 800, 600);
 
-      // Should set canvas to zero dimensions
       expect(canvas.style.width).toBe("0px");
       expect(canvas.style.height).toBe("0px");
     });
@@ -135,13 +123,11 @@ describe("resizeCanvasStyle", () => {
       container.style.width = "1000px";
       container.style.height = "100px";
 
-      // Very wide canvas (10:1 aspect ratio)
       resizeCanvasStyle(container, canvas, 1000, 100);
 
       expect(canvas.style.width).toBe("1000px");
       expect(canvas.style.height).toBe("100px");
 
-      // Very tall canvas (1:10 aspect ratio)
       resizeCanvasStyle(container, canvas, 100, 1000);
 
       const actualWidth = parseFloat(canvas.style.width);
@@ -151,13 +137,11 @@ describe("resizeCanvasStyle", () => {
     });
 
     test("should handle extreme container dimensions", () => {
-      // Very small dimensions
       container.style.width = "1px";
       container.style.height = "1px";
       resizeCanvasStyle(container, canvas, 800, 600);
       expect(canvas.style.width).toBe("1px");
 
-      // Very large dimensions
       container.style.width = "4000px";
       container.style.height = "3000px";
       resizeCanvasStyle(container, canvas, 1920, 1080);
@@ -170,7 +154,6 @@ describe("resizeCanvasStyle", () => {
       container.style.width = "800px";
       container.style.height = "600px";
 
-      // Store original devicePixelRatio
       const originalRatio = window.devicePixelRatio;
 
       const setDevicePixelRatio = (ratio: number) => {
@@ -182,19 +165,16 @@ describe("resizeCanvasStyle", () => {
       };
 
       try {
-        // Test with standard ratio (1.0)
         setDevicePixelRatio(1.0);
         resizeCanvasStyle(container, canvas, 1920, 1080);
         const width1 = canvas.style.width;
         const height1 = canvas.style.height;
 
-        // Test with high-DPI ratio (2.0)
         setDevicePixelRatio(2.0);
         resizeCanvasStyle(container, canvas, 1920, 1080);
         const width2 = canvas.style.width;
         const height2 = canvas.style.height;
 
-        // Test with very high-DPI ratio (3.0)
         setDevicePixelRatio(3.0);
         resizeCanvasStyle(container, canvas, 1920, 1080);
         const width3 = canvas.style.width;
@@ -222,7 +202,6 @@ describe("resizeCanvasStyle", () => {
         expect(width5).toBe(width1);
         expect(height5).toBe(height1);
       } finally {
-        // Restore original devicePixelRatio
         setDevicePixelRatio(originalRatio);
       }
     });

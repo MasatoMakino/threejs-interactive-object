@@ -70,7 +70,6 @@ describe("ThreeMouseEvent", () => {
         material: matSet,
       });
 
-      // Test all non-select event types including click
       const eventTypes: Array<keyof ThreeMouseEventMap> = [
         "click",
         "over",
@@ -99,7 +98,6 @@ describe("ThreeMouseEvent", () => {
         material: matSet,
       });
 
-      // Test with unchecked state
       checkbox.interactionHandler.selection = false;
       let event = createThreeMouseEvent("select", checkbox);
 
@@ -107,7 +105,6 @@ describe("ThreeMouseEvent", () => {
       expect(event.interactionHandler).toBe(checkbox.interactionHandler);
       expect(event.isSelected).toBe(false);
 
-      // Test with checked state
       checkbox.interactionHandler.selection = true;
       event = createThreeMouseEvent("select", checkbox);
 
@@ -129,16 +126,13 @@ describe("ThreeMouseEvent", () => {
         material: matSet,
       });
 
-      // Initial state: unchecked
       checkbox.interactionHandler.selection = false;
       const originalEvent = createThreeMouseEvent("select", checkbox);
 
       expect(originalEvent.isSelected).toBe(false);
 
-      // Change handler state after event creation
       checkbox.interactionHandler.selection = true;
 
-      // Clone should reflect current handler state, not original event state
       const clonedEvent = cloneThreeMouseEvent(originalEvent);
 
       expect(clonedEvent.type).toBe(originalEvent.type);
@@ -161,7 +155,6 @@ describe("ThreeMouseEvent", () => {
         material: matSet,
       });
 
-      // Test with IClickableObject3D (view object)
       const eventFromView = createThreeMouseEvent("click", clickable);
 
       expect(eventFromView.type).toBe("click");
@@ -169,7 +162,6 @@ describe("ThreeMouseEvent", () => {
         clickable.interactionHandler,
       );
 
-      // Test with ButtonInteractionHandler directly
       const eventFromHandler = createThreeMouseEvent(
         "click",
         clickable.interactionHandler,
@@ -180,10 +172,8 @@ describe("ThreeMouseEvent", () => {
         clickable.interactionHandler,
       );
 
-      // Both should produce identical events
       expect(eventFromView).toEqual(eventFromHandler);
 
-      // Test with undefined
       const eventFromUndefined = createThreeMouseEvent("click", undefined);
 
       expect(eventFromUndefined.type).toBe("click");
@@ -192,23 +182,7 @@ describe("ThreeMouseEvent", () => {
     });
   });
 
-  /**
-   * Legacy API Compatibility Tests
-   *
-   * These tests verify that deprecated APIs remain callable for backward compatibility.
-   * They only check that functions can be invoked without throwing errors - they do
-   * NOT test implementation details or return values, as those are covered by the
-   * main test suites above.
-   *
-   * Purpose:
-   * - Ensure deprecated exports remain accessible during migration period
-   * - Detect breaking changes in legacy API surface
-   * - Provide confidence for users transitioning to new APIs
-   *
-   * Removal:
-   * This entire describe block should be removed when legacy API compatibility
-   * is no longer required (e.g., in a future major version).
-   */
+  // Discard condition: remove this block together with the legacy API exports.
   describe("Legacy API Compatibility", () => {
     test("should support deprecated namespace exports without errors", () => {
       const geometry = new BoxGeometry(1, 1, 1);
@@ -220,23 +194,19 @@ describe("ThreeMouseEvent", () => {
         material: matSet,
       });
 
-      // Test ThreeMouseEventUtil.generate (namespace export)
       expect(() => {
         ThreeMouseEventUtil.generate("click", clickable);
       }).not.toThrow();
 
-      // Test ThreeMouseEventUtil.clone (namespace export)
       const event = createThreeMouseEvent("click", clickable);
       expect(() => {
         ThreeMouseEventUtil.clone(event);
       }).not.toThrow();
 
-      // Test ThreeMouseEventUtil.getInteractionHandler (namespace export)
       expect(() => {
         ThreeMouseEventUtil.getInteractionHandler(clickable);
       }).not.toThrow();
 
-      // Test ThreeMouseEventUtil.getSelection (namespace export)
       const checkbox = new CheckBoxMesh({
         geo: geometry,
         material: matSet,
@@ -257,12 +227,10 @@ describe("ThreeMouseEvent", () => {
         material: matSet,
       });
 
-      // Test generate (direct export)
       expect(() => {
         generate("click", clickable);
       }).not.toThrow();
 
-      // Test clone (direct export)
       const event = createThreeMouseEvent("click", clickable);
       expect(() => {
         clone(event);

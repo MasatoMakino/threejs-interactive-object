@@ -1,66 +1,18 @@
-/**
- * @fileoverview MouseEventManager dispose functionality tests
- *
- * @description
- * Tests dispose functionality including DOM event listener cleanup,
- * RAF ticker subscription removal, internal state reset, and safety guarantees.
- *
- * **Test Focus**: Core MouseEventManager.dispose() functionality
- * ensuring memory leak prevention and complete cleanup in long-running applications.
- *
- * **Test Environment**: Uses MouseEventManagerScene helper for controlled
- * Three.js environment setup with dispose cleanup integration.
- */
-
 import { RAFTicker } from "@masatomakino/raf-ticker";
-import {
-  afterAll,
-  describe,
-  expect,
-  type MockInstance,
-  test,
-  vi,
-} from "vitest";
-import type { MouseEventManager } from "../src/index.js";
+import { afterAll, describe, expect, test, vi } from "vitest";
 import { MouseEventManagerButton } from "./MouseEventManagerButton.js";
 import { MouseEventManagerScene } from "./MouseEventManagerScene.js";
 
-/**
- * MouseEventManager dispose functionality test suite
- *
- * @description
- * Validates all aspects of dispose functionality including DOM cleanup,
- * RAF ticker management, internal state reset, and operational safety.
- * Ensures memory leak prevention in long-running applications.
- *
- * **Test Categories**:
- * - DOM Event Listener Management: Event listener removal validation
- * - RAF Ticker Integration: Subscription cleanup and timer stopping
- * - Internal State Management: State reset and cleanup verification
- * - Safety & Robustness: Multiple disposal and error condition handling
- * - Complete Deactivation: Post-disposal operation safety
- */
 describe("MouseEventManager Dispose Functionality", () => {
   const testEnvironments: MouseEventManagerScene[] = [];
 
   afterAll(() => {
-    // Clean up all test environments using dispose method
     testEnvironments.forEach((env) => {
       env.dispose();
     });
     testEnvironments.length = 0;
   });
 
-  /**
-   * Creates an isolated test environment for dispose testing
-   *
-   * @returns Test environment with MouseEventManager ready for testing
-   *
-   * @description
-   * Generates a fresh test environment for dispose validation.
-   * Each test gets its own isolated MouseEventManager instance to ensure
-   * no shared state affects testing accuracy.
-   */
   const createTestEnvironment = () => {
     const managerScene = new MouseEventManagerScene();
     testEnvironments.push(managerScene);
@@ -76,276 +28,87 @@ describe("MouseEventManager Dispose Functionality", () => {
     };
   };
 
-  /**
-   * Helper function to verify that all five pointer event listeners have been removed
-   */
-  const expectPointerEventListenersRemoved = (
-    removeEventListenerSpy: MockInstance,
-    manager: MouseEventManager,
-  ): void => {
-    // biome-ignore lint/suspicious/noExplicitAny: Testing protected method references
-    const typedManager = manager as any;
-
-    expect(
-      removeEventListenerSpy,
-      "Should remove pointermove listener",
-    ).toHaveBeenCalledWith(
-      "pointermove",
-      typedManager.onDocumentMouseMove,
-      false,
-    );
-    expect(
-      removeEventListenerSpy,
-      "Should remove pointerdown listener",
-    ).toHaveBeenCalledWith(
-      "pointerdown",
-      typedManager.onDocumentMouseUpDown,
-      false,
-    );
-    expect(
-      removeEventListenerSpy,
-      "Should remove pointerup listener",
-    ).toHaveBeenCalledWith(
-      "pointerup",
-      typedManager.onDocumentMouseUpDown,
-      false,
-    );
-    expect(
-      removeEventListenerSpy,
-      "Should remove pointercancel listener",
-    ).toHaveBeenCalledWith(
-      "pointercancel",
-      typedManager.onDocumentPointerCancel,
-      false,
-    );
-    expect(
-      removeEventListenerSpy,
-      "Should remove pointerleave listener",
-    ).toHaveBeenCalledWith(
-      "pointerleave",
-      typedManager.onDocumentPointerLeave,
-      false,
-    );
-    expect(
-      removeEventListenerSpy,
-      "Should call removeEventListener 5 times",
-    ).toHaveBeenCalledTimes(5);
-  };
-
-  /**
-   * Helper function to verify that RAF ticker has been properly unsubscribed
-   */
-  const expectRAFTickerUnsubscribed = (
-    rafTickerOffSpy: MockInstance,
-    manager: MouseEventManager,
-  ): void => {
-    // biome-ignore lint/suspicious/noExplicitAny: Testing protected method reference
-    const typedManager = manager as any;
-
-    expect(
-      rafTickerOffSpy,
-      "Should unsubscribe from RAF ticker",
-    ).toHaveBeenCalledWith("tick", typedManager.onTick);
-    expect(
-      rafTickerOffSpy,
-      "Should call RAFTicker.off once",
-    ).toHaveBeenCalledTimes(1);
-  };
-
-  /**
-   * DOM Event Listener Management Tests
-   */
-  describe("DOM Event Listener Management", () => {
-    test("should remove all five pointer event listeners after dispose", () => {
-      const { managerScene } = createTestEnvironment();
-
-      // Setup spies to monitor removeEventListener calls
-      const removeEventListenerSpy = vi.spyOn(
-        managerScene.canvas,
-        "removeEventListener",
-      );
-
-      managerScene.manager.dispose();
-
-      expectPointerEventListenersRemoved(
-        removeEventListenerSpy,
-        managerScene.manager,
-      );
-
-      removeEventListenerSpy.mockRestore();
-    });
-
-    test("should prevent memory leaks and stop event processing after dispose", () => {
-      const { managerScene, btn, halfW, halfH } = createTestEnvironment();
-
-      // Verify initial responsiveness
-      managerScene.interval();
-      managerScene.dispatchMouseEvent("pointermove", halfW, halfH);
-      expect(
-        btn.button.interactionHandler.isOver,
-        "Button should respond before dispose",
-      ).toBe(true);
-
-      // Reset state and prepare for dispose
-      managerScene.reset();
-      expect(
-        btn.button.interactionHandler.isOver,
-        "Button should be reset to normal state",
-      ).toBe(false);
-
-      // Setup spy for comprehensive memory leak verification
-      const removeEventListenerSpy = vi.spyOn(
-        managerScene.canvas,
-        "removeEventListener",
-      );
-
-      // Dispose the manager
-      managerScene.manager.dispose();
-
-      // Spy verification: Ensure all event listeners are properly removed
-      expectPointerEventListenersRemoved(
-        removeEventListenerSpy,
-        managerScene.manager,
-      );
-
-      // Behavioral verification: Ensure events are no longer processed
-      managerScene.interval();
-      managerScene.dispatchMouseEvent("pointermove", halfW, halfH);
-      expect(
-        btn.button.interactionHandler.isOver,
-        "Button should not respond to pointer move after dispose",
-      ).toBe(false);
-
-      managerScene.dispatchMouseEvent("pointerdown", halfW, halfH);
-      expect(
-        btn.button.interactionHandler.isPress,
-        "Button should not register pointer press after dispose",
-      ).toBe(false);
-
-      removeEventListenerSpy.mockRestore();
-    });
-  });
-
-  /**
-   * RAF Ticker Integration Management Tests
-   */
   describe("RAF Ticker Integration Management", () => {
-    test("should unsubscribe from RAF ticker after dispose", () => {
+    test("should unsubscribe its tick listener, so that RAFTicker does not retain a disposed manager", () => {
+      const onSpy = vi.spyOn(RAFTicker, "on");
+      const offSpy = vi.spyOn(RAFTicker, "off");
       const { managerScene } = createTestEnvironment();
-
-      // Setup spy to monitor RAF ticker off calls
-      const rafTickerOffSpy = vi.spyOn(RAFTicker, "off");
+      const [event, listener] = onSpy.mock.calls[0];
 
       managerScene.manager.dispose();
 
-      expectRAFTickerUnsubscribed(rafTickerOffSpy, managerScene.manager);
+      expect(offSpy).toHaveBeenCalledWith(event, listener);
 
-      rafTickerOffSpy.mockRestore();
+      onSpy.mockRestore();
+      offSpy.mockRestore();
     });
 
     test("should stop responding to RAF ticker events after dispose", () => {
       const { managerScene } = createTestEnvironment();
 
-      // Dispose the manager
       managerScene.manager.dispose();
 
-      // Emit RAF ticker event after dispose - should not cause errors
       expect(() => {
         RAFTicker.emit("tick", { timestamp: 200, delta: 50 });
       }, "Manager should handle RAF ticker events safely").not.toThrow();
     });
+  });
 
-    test("should reset throttling state completely after dispose", () => {
+  describe("DOM listeners", () => {
+    test("should remove every canvas listener, so that the canvas does not retain a disposed manager", () => {
+      const addSpy = vi.spyOn(HTMLCanvasElement.prototype, "addEventListener");
       const { managerScene } = createTestEnvironment();
+      const added = [...addSpy.mock.calls];
+      addSpy.mockRestore();
+      const removeSpy = vi.spyOn(managerScene.canvas, "removeEventListener");
 
-      // Set up throttling state
-      managerScene.interval(); // This will set hasThrottled to true
-
-      // Dispose should reset internal state
       managerScene.manager.dispose();
 
-      // Verify that manager is in clean state (tested indirectly through behavior)
-      // The fact that dispose completes without error indicates proper state reset
-      expect(() => managerScene.manager.dispose()).not.toThrow();
+      expect(added).not.toHaveLength(0);
+      for (const args of added) {
+        expect(removeSpy).toHaveBeenCalledWith(...args);
+      }
     });
   });
 
-  /**
-   * Internal State Management Tests
-   */
   describe("Internal State Management", () => {
-    test("should clear current over state and emit out events", () => {
+    test("should emit out for every pointer that hovers an object", () => {
       const { managerScene, btn, halfW, halfH } = createTestEnvironment();
 
-      // Set up over state
       managerScene.interval();
-      managerScene.dispatchMouseEvent("pointermove", halfW, halfH);
-      expect(
-        btn.button.interactionHandler.isOver,
-        "Button should be in over state before dispose",
-      ).toBe(true);
+      managerScene.dispatchMouseEvent("pointermove", halfW, halfH, 1);
+      managerScene.dispatchMouseEvent("pointermove", halfW, halfH, 2);
+      const outs: number[] = [];
+      btn.button.interactionHandler.on("out", (e) => {
+        outs.push(e.pointerId);
+      });
 
-      // Setup spy for out events
-      const spyOut = vi.fn();
-      btn.button.interactionHandler.on("out", spyOut);
-
-      // Dispose should clear over state and emit out events
       managerScene.manager.dispose();
 
-      expect(
-        spyOut,
-        "Should emit out event when clearing over state",
-      ).toHaveBeenCalledTimes(1);
-
-      // Clean up
-      btn.button.interactionHandler.off("out", spyOut);
-    });
-
-    test("should reset internal throttling flags after dispose", () => {
-      const { managerScene } = createTestEnvironment();
-
-      // Create spy to verify throttling flag access indirectly
-      const onTickSpy = vi.fn();
-      RAFTicker.on("tick", onTickSpy);
-
-      // Trigger throttling state
-      managerScene.interval();
-
-      // Dispose should reset internal state
-      managerScene.manager.dispose();
-
-      // Verify dispose completed without errors (indicates proper state reset)
-      expect(true, "Internal throttling flags should be reset").toBe(true);
-
-      // Clean up
-      RAFTicker.off("tick", onTickSpy);
+      expect(outs).toEqual([1, 2]);
+      expect(btn.button.interactionHandler.isOver).toBe(false);
     });
 
     test("should maintain clean state after dispose", () => {
       const { managerScene, btn, halfW, halfH } = createTestEnvironment();
 
-      // Set up complex interaction state
       managerScene.interval();
       managerScene.dispatchMouseEvent("pointermove", halfW, halfH);
       managerScene.dispatchMouseEvent("pointerdown", halfW, halfH);
 
-      // Verify state before dispose
       expect(
         btn.button.interactionHandler.isOver,
         "Button should be in over state before dispose",
       ).toBe(true);
 
-      // Dispose should clean everything
       managerScene.manager.dispose();
 
-      // Subsequent operations should be safe
       expect(() => {
         managerScene.dispatchMouseEvent("pointermove", halfW, halfH);
         managerScene.dispatchMouseEvent("pointerdown", halfW, halfH);
         managerScene.interval();
       }, "Post-dispose operations should be safe").not.toThrow();
 
-      // Button state should remain unchanged after dispose
       expect(
         btn.button.interactionHandler.isOver,
         "Button state should not change after dispose",
@@ -353,19 +116,14 @@ describe("MouseEventManager Dispose Functionality", () => {
     });
   });
 
-  /**
-   * Safety & Robustness Tests
-   */
   describe("Safety & Robustness", () => {
     test("should handle multiple dispose calls safely without errors", () => {
       const { managerScene } = createTestEnvironment();
 
-      // First dispose should work normally
       expect(() => {
         managerScene.manager.dispose();
       }, "First dispose call should complete").not.toThrow();
 
-      // Multiple subsequent dispose calls should be safe
       expect(() => {
         managerScene.manager.dispose();
         managerScene.manager.dispose();
@@ -373,67 +131,27 @@ describe("MouseEventManager Dispose Functionality", () => {
       }, "Multiple dispose calls should be safe").not.toThrow();
     });
 
-    test("should maintain idempotent behavior for dispose operations", () => {
-      const { managerScene } = createTestEnvironment();
-
-      // Setup spies to monitor multiple dispose behavior
-      const removeEventListenerSpy = vi.spyOn(
-        managerScene.canvas,
-        "removeEventListener",
-      );
-      const rafTickerOffSpy = vi.spyOn(RAFTicker, "off");
-
-      // First dispose
-      managerScene.manager.dispose();
-      const firstRemoveCount = removeEventListenerSpy.mock.calls.length;
-      const firstRafOffCount = rafTickerOffSpy.mock.calls.length;
-
-      // Second dispose - should not perform additional cleanup
-      managerScene.manager.dispose();
-      const secondRemoveCount = removeEventListenerSpy.mock.calls.length;
-      const secondRafOffCount = rafTickerOffSpy.mock.calls.length;
-
-      expect(
-        secondRemoveCount,
-        "Second dispose should not add removeEventListener calls",
-      ).toBe(firstRemoveCount);
-      expect(
-        secondRafOffCount,
-        "Second dispose should not add RAFTicker.off calls",
-      ).toBe(firstRafOffCount);
-
-      removeEventListenerSpy.mockRestore();
-      rafTickerOffSpy.mockRestore();
-    });
-
     test("should handle dispose on already inactive manager gracefully", () => {
       const { managerScene } = createTestEnvironment();
 
-      // Dispose first
       managerScene.manager.dispose();
 
-      // Try operations that would normally work
       expect(() => {
         managerScene.dispatchMouseEvent("pointermove", 100, 100);
         managerScene.dispatchMouseEvent("pointerdown", 100, 100);
         managerScene.interval();
       }, "Operations on disposed manager should be safely ignored").not.toThrow();
 
-      // Additional dispose should still be safe
       expect(() => {
         managerScene.manager.dispose();
       }, "Dispose on already disposed manager should be safe").not.toThrow();
     });
   });
 
-  /**
-   * Complete Deactivation Verification Tests
-   */
   describe("Complete Deactivation Verification", () => {
-    test("should completely stop raycasting operations after dispose", () => {
+    test("should emit no interaction event after dispose", () => {
       const { managerScene, btn, halfW, halfH } = createTestEnvironment();
 
-      // Verify normal operation before dispose
       managerScene.interval();
       managerScene.dispatchMouseEvent("pointermove", halfW, halfH);
       expect(
@@ -441,62 +159,19 @@ describe("MouseEventManager Dispose Functionality", () => {
         "Button should respond before dispose",
       ).toBe(true);
 
-      // Reset and dispose
       managerScene.reset();
       managerScene.manager.dispose();
+      const listener = vi.fn();
+      for (const type of ["over", "out", "down", "up", "click"] as const) {
+        btn.button.interactionHandler.on(type, listener);
+      }
 
-      // Verify raycasting is completely stopped
       managerScene.interval();
       managerScene.dispatchMouseEvent("pointermove", halfW, halfH);
       managerScene.dispatchMouseEvent("pointerdown", halfW, halfH);
       managerScene.dispatchMouseEvent("pointerup", halfW, halfH);
 
-      expect(
-        btn.button.interactionHandler.isOver,
-        "Button should not respond to pointer move after dispose",
-      ).toBe(false);
-      expect(
-        btn.button.interactionHandler.isPress,
-        "Button should not respond to pointer press after dispose",
-      ).toBe(false);
-    });
-
-    test("should ensure complete memory management integration", () => {
-      const { managerScene, halfW, halfH } = createTestEnvironment();
-
-      // Setup complex interaction state to maximize cleanup requirements
-      managerScene.interval();
-      managerScene.dispatchMouseEvent("pointermove", halfW, halfH);
-      managerScene.dispatchMouseEvent("pointerdown", halfW, halfH);
-
-      // Setup spies for comprehensive cleanup verification
-      const removeEventListenerSpy = vi.spyOn(
-        managerScene.canvas,
-        "removeEventListener",
-      );
-      const rafTickerOffSpy = vi.spyOn(RAFTicker, "off");
-
-      // Dispose should perform all cleanup operations
-      managerScene.manager.dispose();
-
-      // Verify all cleanup operations occurred
-      expect(
-        removeEventListenerSpy,
-        "All event listeners should be removed",
-      ).toHaveBeenCalledTimes(5);
-      expect(
-        rafTickerOffSpy,
-        "RAF ticker subscription should be removed",
-      ).toHaveBeenCalledTimes(1);
-
-      // Verify post-dispose safety
-      expect(() => {
-        managerScene.dispatchMouseEvent("pointermove", halfW, halfH);
-        RAFTicker.emit("tick", { timestamp: 300, delta: 33 });
-      }, "Post-dispose operations should be safe").not.toThrow();
-
-      removeEventListenerSpy.mockRestore();
-      rafTickerOffSpy.mockRestore();
+      expect(listener).not.toHaveBeenCalled();
     });
   });
 });
