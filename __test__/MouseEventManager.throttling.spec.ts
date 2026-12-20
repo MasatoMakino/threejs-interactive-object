@@ -74,28 +74,34 @@ describe("MouseEventManager Throttling", () => {
         tick(33);
         enter();
         expect(handler.isOver).toBe(true);
-      },
-    );
 
-    test.each([
-      0,
-      -10,
-      Number.NaN,
-      Number.POSITIVE_INFINITY,
-      Number.NEGATIVE_INFINITY,
-      1e10,
-    ])(
-      "should never throttle with a throttlingTime_ms of 0, also after a tick with a delta of %d",
-      (delta) => {
-        const { handler, enter, leave } = createHoveredEnvironment(0);
-
-        tick(delta);
+        tick(32);
         leave();
-        expect(handler.isOver).toBe(false);
-        enter();
-        expect(handler.isOver).toBe(true);
+        expect(handler.isOver, "Throttling should stay active").toBe(true);
       },
     );
+
+    test("should not extend the throttling interval after a tick with a negative delta", () => {
+      const { handler, leave } = createHoveredEnvironment(33);
+
+      tick(-10);
+      tick(33);
+      leave();
+
+      expect(handler.isOver).toBe(false);
+    });
+
+    test("should carry the excess of a tick over to the next interval", () => {
+      const { handler, enter, leave } = createHoveredEnvironment(33);
+
+      tick(50);
+      leave();
+      expect(handler.isOver).toBe(false);
+
+      tick(16);
+      enter();
+      expect(handler.isOver).toBe(true);
+    });
   });
 
   describe("Zero Throttling Event Processing", () => {

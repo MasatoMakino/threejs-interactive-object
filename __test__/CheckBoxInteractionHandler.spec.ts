@@ -303,6 +303,17 @@ describe("CheckBoxInteractionHandler", () => {
       );
     });
 
+    it("should still toggle on release when the current selection is assigned again during the press", () => {
+      const { handler } = createTestSetup();
+      handler.onMouseOverHandler(createThreeMouseEvent("over", handler));
+      handler.onMouseDownHandler(createThreeMouseEvent("down", handler));
+
+      handler.selection = false;
+      handler.onMouseUpHandler(createThreeMouseEvent("up", handler));
+
+      expect(handler.selection).toBe(true);
+    });
+
     it("should persist selection state across disable/enable cycles with complex transitions", () => {
       const { handler, matSet } = createTestSetup();
 

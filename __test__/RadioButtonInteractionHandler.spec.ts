@@ -87,6 +87,18 @@ describe("RadioButtonInteractionHandler", () => {
       expect(handler.selection).toBe(false);
     });
 
+    it("should not emit select from the handlers, because only a user operation emits it", () => {
+      const { handler, manager, otherHandler } = createManagedTestSetup();
+      const spySelect = vi.fn();
+      handler.on("select", spySelect);
+      otherHandler.on("select", spySelect);
+
+      manager.select(handler);
+      manager.select(otherHandler);
+
+      expect(spySelect).not.toHaveBeenCalled();
+    });
+
     it("should restore the hover material when the manager deselects a hovered button", () => {
       const { handler, radioButton, matSet, manager, otherHandler } =
         createManagedTestSetup();

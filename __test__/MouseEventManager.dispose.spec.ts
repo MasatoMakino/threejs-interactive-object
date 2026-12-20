@@ -54,28 +54,39 @@ describe("MouseEventManager Dispose Functionality", () => {
     });
   });
 
-  describe("Internal State Management", () => {
-    test("should clear current over state and emit out events", () => {
-      const { managerScene, btn, halfW, halfH } = createTestEnvironment();
-
-      managerScene.interval();
-      managerScene.dispatchMouseEvent("pointermove", halfW, halfH);
-      expect(
-        btn.button.interactionHandler.isOver,
-        "Button should be in over state before dispose",
-      ).toBe(true);
-
-      const spyOut = vi.fn();
-      btn.button.interactionHandler.on("out", spyOut);
+  describe("DOM listeners", () => {
+    test("should remove every canvas listener, so that the canvas does not retain a disposed manager", () => {
+      const addSpy = vi.spyOn(HTMLCanvasElement.prototype, "addEventListener");
+      const { managerScene } = createTestEnvironment();
+      const added = [...addSpy.mock.calls];
+      addSpy.mockRestore();
+      const removeSpy = vi.spyOn(managerScene.canvas, "removeEventListener");
 
       managerScene.manager.dispose();
 
-      expect(
-        spyOut,
-        "Should emit out event when clearing over state",
-      ).toHaveBeenCalledTimes(1);
+      expect(added).not.toHaveLength(0);
+      for (const args of added) {
+        expect(removeSpy).toHaveBeenCalledWith(...args);
+      }
+    });
+  });
 
-      btn.button.interactionHandler.off("out", spyOut);
+  describe("Internal State Management", () => {
+    test("should emit out for every pointer that hovers an object", () => {
+      const { managerScene, btn, halfW, halfH } = createTestEnvironment();
+
+      managerScene.interval();
+      managerScene.dispatchMouseEvent("pointermove", halfW, halfH, 1);
+      managerScene.dispatchMouseEvent("pointermove", halfW, halfH, 2);
+      const outs: number[] = [];
+      btn.button.interactionHandler.on("out", (e) => {
+        outs.push(e.pointerId);
+      });
+
+      managerScene.manager.dispose();
+
+      expect(outs).toEqual([1, 2]);
+      expect(btn.button.interactionHandler.isOver).toBe(false);
     });
 
     test("should maintain clean state after dispose", () => {
@@ -138,7 +149,7 @@ describe("MouseEventManager Dispose Functionality", () => {
   });
 
   describe("Complete Deactivation Verification", () => {
-    test("should completely stop raycasting operations after dispose", () => {
+    test("should emit no interaction event after dispose", () => {
       const { managerScene, btn, halfW, halfH } = createTestEnvironment();
 
       managerScene.interval();
@@ -150,20 +161,17 @@ describe("MouseEventManager Dispose Functionality", () => {
 
       managerScene.reset();
       managerScene.manager.dispose();
+      const listener = vi.fn();
+      for (const type of ["over", "out", "down", "up", "click"] as const) {
+        btn.button.interactionHandler.on(type, listener);
+      }
 
       managerScene.interval();
       managerScene.dispatchMouseEvent("pointermove", halfW, halfH);
       managerScene.dispatchMouseEvent("pointerdown", halfW, halfH);
       managerScene.dispatchMouseEvent("pointerup", halfW, halfH);
 
-      expect(
-        btn.button.interactionHandler.isOver,
-        "Button should not respond to pointer move after dispose",
-      ).toBe(false);
-      expect(
-        btn.button.interactionHandler.isPress,
-        "Button should not respond to pointer press after dispose",
-      ).toBe(false);
+      expect(listener).not.toHaveBeenCalled();
     });
   });
 });

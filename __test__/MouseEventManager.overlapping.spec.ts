@@ -3,6 +3,7 @@ import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import { MouseEventManagerButton } from "./MouseEventManagerButton.js";
 import { MouseEventManagerScene } from "./MouseEventManagerScene.js";
 
+// Decorations, HUDs, and overlays in front of a button must not block its operation.
 describe("MouseEventManager : Ensure front-facing general Mesh does not obstruct events of InteractiveMesh at the back", () => {
   const halfW = MouseEventManagerScene.W / 2;
   const halfH = MouseEventManagerScene.H / 2;

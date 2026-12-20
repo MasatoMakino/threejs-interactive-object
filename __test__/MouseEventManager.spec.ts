@@ -109,6 +109,7 @@ describe("MouseEventManager", () => {
     expect(wrapper.interactionHandler.isPress).toBe(false);
   });
 
+  // A disabled button in a layered UI must prevent accidental operations of the elements behind it.
   test("should block background object interactions when foreground object is disabled", () => {
     const { managerScene, wrapper, btn, btnBackground, halfW, halfH } =
       createTestEnvironment();

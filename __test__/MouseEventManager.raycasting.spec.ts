@@ -48,8 +48,8 @@ describe("MouseEventManager Raycasting & Intersection Processing", () => {
     return createRaycastingTestEnvironment({}, testEnvironments);
   };
 
-  describe("getIntersects() UUID Filtering", () => {
-    test("should filter duplicate intersections for multi-face geometry using UUID", () => {
+  describe("Intersections of a single object", () => {
+    test("should hover a mesh when the ray hits several of its faces", () => {
       const { managerScene, multiFaceMesh, halfW, halfH } =
         createTestEnvironment();
 
