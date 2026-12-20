@@ -37,4 +37,4 @@ RUN test -n "$WORKSPACE_DIR" && \
     mkdir -p "$WORKSPACE_DIR/node_modules" && \
     chown node:node "$WORKSPACE_DIR/node_modules"
 
-RUN node --version && pnpm --version &&chromium --version && chromedriver --version
+RUN node --version && pnpm --version && chromium --version && chromedriver --version
