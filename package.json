@@ -28,7 +28,7 @@
     "threejs"
   ],
   "peerDependencies": {
-    "@masatomakino/raf-ticker": "0.5.1 - 0.6.x",
+    "@masatomakino/raf-ticker": "0.5.1 - 0.7.x",
     "three": ">=0.126.0 <1.0.0"
   },
   "devDependencies": {
