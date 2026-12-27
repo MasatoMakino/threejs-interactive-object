@@ -15,6 +15,7 @@ export {
   generate,
   ThreeMouseEventUtil,
 } from "./ThreeMouseEventUtil.js";
+export { updateTriangleIndex } from "./TriangleIndex.js";
 export * from "./ViewPortUtil.js";
 /**
  * @deprecated Use named exports directly from "@masatomakino/threejs-interactive-object" instead.

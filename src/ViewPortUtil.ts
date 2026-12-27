@@ -191,14 +191,24 @@ export function convertToRectangle(
   canvas: HTMLCanvasElement,
   viewport: Vector4,
 ): Rectangle {
-  const height = getCanvasHeight(canvas);
-  return {
-    x1: viewport.x,
-    x2: viewport.x + viewport.width,
-    y1: height - (viewport.y + viewport.height),
-    y2: height - viewport.y,
-  };
+  return writeRectangle(canvas, viewport, { x1: 0, x2: 0, y1: 0, y2: 0 });
 }
+
+function writeRectangle(
+  canvas: HTMLCanvasElement,
+  viewport: Vector4,
+  target: Rectangle,
+): Rectangle {
+  const height = getCanvasHeight(canvas);
+  target.x1 = viewport.x;
+  target.x2 = viewport.x + viewport.width;
+  target.y1 = height - (viewport.y + viewport.height);
+  target.y2 = height - viewport.y;
+  return target;
+}
+
+/** Reused for every pointer event. Do not return it to callers outside this module. */
+const eventRectangle: Rectangle = { x1: 0, x2: 0, y1: 0, y2: 0 };
 
 /**
  * Determines whether a pointer event occurs within the boundaries of a specified viewport.
@@ -257,7 +267,7 @@ export function isContain(
   if (viewport == null) {
     return true;
   }
-  const rect = convertToRectangle(canvas, viewport);
+  const rect = writeRectangle(canvas, viewport, eventRectangle);
 
   return (
     event.offsetX >= rect.x1 &&
@@ -308,9 +318,9 @@ export function isContain(
  * Essential for Three.js raycasting operations. Used extensively by MouseEventManager
  * for interactive object detection in both full-canvas and multi-viewport applications.
  *
- * @see {@link getWebGLCoordinates} - Internal coordinate calculation implementation
- * @see {@link getCanvasWebGLCoordinates} - Canvas-wide coordinate conversion
- * @see {@link getViewportWebGLCoordinates} - Viewport-specific coordinate conversion
+ * @see {@link writeWebGLCoordinates} - Internal coordinate calculation implementation
+ * @see {@link writeCanvasWebGLCoordinates} - Canvas-wide coordinate conversion
+ * @see {@link writeViewportWebGLCoordinates} - Viewport-specific coordinate conversion
  * @see {@link MouseEventManager} - Primary consumer for raycasting integration
  *
  * @public
@@ -321,13 +331,7 @@ export function convertToMousePosition(
   viewport: Vector4 | undefined,
   mouse?: Vector2,
 ): Vector2 {
-  const { x, y } = getWebGLCoordinates(canvas, event, viewport);
-
-  if (mouse) {
-    mouse.set(x, y);
-    return mouse;
-  }
-  return new Vector2(x, y);
+  return writeWebGLCoordinates(canvas, event, viewport, mouse ?? new Vector2());
 }
 
 /**
@@ -336,7 +340,8 @@ export function convertToMousePosition(
  * @param canvas - The HTML canvas element that defines the coordinate space
  * @param event - The pointer event containing screen coordinates
  * @param viewport - Optional viewport definition for region-specific conversion
- * @returns Object containing WebGL normalized device coordinates (x: -1 to 1, y: -1 to 1)
+ * @param target - The Vector2 that receives the result
+ * @returns The target, set to WebGL normalized device coordinates (x: -1 to 1, y: -1 to 1)
  *
  * @description
  * Acts as a dispatcher that routes coordinate conversion to either canvas-wide
@@ -344,29 +349,30 @@ export function convertToMousePosition(
  * This function centralizes the decision logic for WebGL coordinate conversion strategy.
  *
  * **Routing Logic:**
- * - `viewport` provided: Delegates to getViewportWebGLCoordinates() for region-specific conversion
- * - `viewport` undefined: Delegates to getCanvasWebGLCoordinates() for full-canvas conversion
+ * - `viewport` provided: Delegates to writeViewportWebGLCoordinates() for region-specific conversion
+ * - `viewport` undefined: Delegates to writeCanvasWebGLCoordinates() for full-canvas conversion
  *
  * **Return Value:**
  * The returned coordinates are in WebGL normalized device coordinate (NDC) space,
  * where (-1, -1) represents the bottom-left corner and (1, 1) represents the top-right
  * corner of the rendering area.
  *
- * @see {@link getCanvasWebGLCoordinates} - Full-canvas coordinate conversion
- * @see {@link getViewportWebGLCoordinates} - Viewport-specific coordinate conversion
+ * @see {@link writeCanvasWebGLCoordinates} - Full-canvas coordinate conversion
+ * @see {@link writeViewportWebGLCoordinates} - Viewport-specific coordinate conversion
  * @see {@link convertToMousePosition} - Public wrapper function
  *
  * @private
  */
-function getWebGLCoordinates(
+function writeWebGLCoordinates(
   canvas: HTMLCanvasElement,
   event: PointerEvent,
-  viewport?: Vector4,
-): { x: number; y: number } {
+  viewport: Vector4 | undefined,
+  target: Vector2,
+): Vector2 {
   if (viewport) {
-    return getViewportWebGLCoordinates(canvas, event, viewport);
+    return writeViewportWebGLCoordinates(canvas, event, viewport, target);
   }
-  return getCanvasWebGLCoordinates(canvas, event);
+  return writeCanvasWebGLCoordinates(canvas, event, target);
 }
 
 /**
@@ -374,23 +380,25 @@ function getWebGLCoordinates(
  *
  * @param canvas - The HTML canvas element that defines the coordinate space
  * @param event - The pointer event containing screen coordinates (offsetX, offsetY)
- * @returns Object containing WebGL normalized device coordinates (x: -1 to 1, y: -1 to 1)
+ * @param target - The Vector2 that receives the result
+ * @returns The target, set to WebGL normalized device coordinates (x: -1 to 1, y: -1 to 1)
  *
  * @description
  * Performs coordinate conversion using the formula:
  * `x = (offsetX / canvasWidth) * 2 - 1` and `y = -(offsetY / canvasHeight) * 2 + 1`
  *
- * @see {@link getViewportWebGLCoordinates} - Viewport-specific conversion alternative
+ * @see {@link writeViewportWebGLCoordinates} - Viewport-specific conversion alternative
  *
  * @private
  */
-function getCanvasWebGLCoordinates(
+function writeCanvasWebGLCoordinates(
   canvas: HTMLCanvasElement,
   event: PointerEvent,
-): { x: number; y: number } {
+  target: Vector2,
+): Vector2 {
   const x = (event.offsetX / getCanvasWidth(canvas)) * 2 - 1;
   const y = -(event.offsetY / getCanvasHeight(canvas)) * 2 + 1;
-  return { x, y };
+  return target.set(x, y);
 }
 
 /**
@@ -399,7 +407,8 @@ function getCanvasWebGLCoordinates(
  * @param canvas - The HTML canvas element that defines the coordinate space
  * @param event - The pointer event containing screen coordinates (offsetX, offsetY)
  * @param viewport - The viewport definition (Vector4: x, y, width, height)
- * @returns Object containing WebGL normalized device coordinates (x: -1 to 1, y: -1 to 1)
+ * @param target - The Vector2 that receives the result
+ * @returns The target, set to WebGL normalized device coordinates (x: -1 to 1, y: -1 to 1)
  *
  * @description
  * Converts viewport rectangle, offsets pointer coordinates relative to viewport origin,
@@ -407,16 +416,17 @@ function getCanvasWebGLCoordinates(
  * multi-viewport applications using WebGLRenderer.setViewport().
  *
  * @see {@link convertToRectangle} - Viewport to rectangle conversion
- * @see {@link getCanvasWebGLCoordinates} - Full-canvas conversion alternative
+ * @see {@link writeCanvasWebGLCoordinates} - Full-canvas conversion alternative
  *
  * @private
  */
-function getViewportWebGLCoordinates(
+function writeViewportWebGLCoordinates(
   canvas: HTMLCanvasElement,
   event: PointerEvent,
   viewport: Vector4,
-): { x: number; y: number } {
-  const rect = convertToRectangle(canvas, viewport);
+  target: Vector2,
+): Vector2 {
+  const rect = writeRectangle(canvas, viewport, eventRectangle);
 
   const mouseX = event.offsetX - rect.x1;
   const mouseY = event.offsetY - rect.y1;
@@ -425,5 +435,5 @@ function getViewportWebGLCoordinates(
 
   const x = (mouseX / width) * 2 - 1;
   const y = -(mouseY / height) * 2 + 1;
-  return { x, y };
+  return target.set(x, y);
 }

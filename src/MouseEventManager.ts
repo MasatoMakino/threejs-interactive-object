@@ -37,19 +37,48 @@ import {
 } from "@masatomakino/raf-ticker";
 import {
   type Camera,
+  InstancedMesh,
   type Intersection,
-  type Object3D,
+  Line,
+  Object3D,
+  Points,
   Raycaster,
   type Scene,
+  SkinnedMesh,
+  Sprite,
   Vector2,
   type Vector4,
 } from "three";
+import {
+  ENTRY_MISSED,
+  ENTRY_UNKNOWN,
+  getBoundingSphereEntry,
+  getSpriteScaleSq,
+} from "./boundingSphereEntry.js";
 import {
   type ButtonInteractionHandler,
   createThreeMouseEvent,
   type ThreeMouseEventMap,
   ViewPortUtil,
 } from "./index.js";
+import { raycastMesh, usesMeshRaycast } from "./meshRaycast.js";
+
+const SELF_REPORTING_RAYCASTS: ReadonlySet<Object3D["raycast"]> = new Set(
+  [Object3D, SkinnedMesh, InstancedMesh, Sprite, Points, Line].map(
+    (ctor) => ctor.prototype.raycast,
+  ),
+);
+
+/**
+ * Determines whether the raycast of an object reports hits only for the object itself.
+ *
+ * @motivation Skipping the raycast of an object is safe only when its hits cannot belong to
+ *             another object. LOD reports the hits of its level objects, and a custom `raycast`
+ *             can report any object.
+ */
+function reportsOnlyItself(object: Object3D): boolean {
+  return usesMeshRaycast(object) || SELF_REPORTING_RAYCASTS.has(object.raycast);
+}
 
 /**
  * Central event dispatcher for handling pointer interactions in Three.js scenes.
@@ -66,6 +95,9 @@ import {
  *
  * **Performance Optimizations:**
  * - **Throttling**: RAFTicker-based throttling prevents excessive raycasting (33ms default)
+ * - **Interactive Object Filtering**: Objects without an interactive object in their parent chain skip the raycast
+ * - **Nearest First**: The object nearest to the camera on the ray is tested first, and objects behind its hit skip the triangle tests
+ * - **Triangle Index**: The `useTriangleIndex` option speeds up the test of meshes with many triangles
  * - **Target Filtering**: Configurable target arrays limit intersection testing scope
  * - **Recursive Control**: Hierarchy traversal can be disabled for pre-registered objects
  *
@@ -100,6 +132,8 @@ import {
  * @remarks
  * - The manager automatically handles both mouse and touch interactions through PointerEvent API
  * - Parent hierarchy traversal allows nested objects to inherit interactivity
+ * - The manager has its own raycast for meshes, also when a library such as three-mesh-bvh replaces `Mesh.prototype.raycast`.
+ *   A custom `raycast` method of a single object or of a subclass stays in effect
  * - Deprecated IClickableObject3D.model interface usage triggers console warnings
  *
  * @see {@link ButtonInteractionHandler} - Individual object interaction management
@@ -127,7 +161,16 @@ export class MouseEventManager {
   protected viewport?: Vector4;
   protected recursive: boolean;
   protected targets: Object3D[];
+  protected readonly useTriangleIndex: boolean;
   private _disposed: boolean = false;
+
+  // State of one getIntersects() call. The numbers are fields, because V8 allocates a number object
+  // for each call that passes a floating-point argument.
+  private unlimitedFar: number = Number.POSITIVE_INFINITY;
+  private spriteScaleSq: number = Number.NaN;
+  private readonly delegatedHits: Intersection[] = [];
+  private readonly candidates: Object3D[] = [];
+  private readonly candidateEntries: number[] = [];
 
   /**
    * Creates a new MouseEventManager instance.
@@ -140,6 +183,7 @@ export class MouseEventManager {
    * @param option.viewport - Viewport region for multi-viewport applications (Vector4: x, y, width, height)
    * @param option.targets - Array of specific objects to test for intersections (default: scene.children)
    * @param option.recursive - Whether to recursively search object hierarchies during raycasting (default: true)
+   * @param option.useTriangleIndex - Whether to use a spatial index for meshes with many triangles (default: false)
    *
    * @description
    * Initializes the interaction management system by setting up pointer event listeners
@@ -153,7 +197,7 @@ export class MouseEventManager {
    * - Limit `targets` to known interactive objects to reduce intersection testing overhead
    *
    * **Recursive Flag Behavior:**
-   * The `recursive` parameter is passed directly to Three.js Raycaster.intersectObjects() and only
+   * The `recursive` parameter has the same meaning as in Three.js Raycaster.intersectObjects() and only
    * affects raycasting intersection detection. It does NOT affect the parent hierarchy traversal
    * performed by checkTarget(). This means:
    *
@@ -164,6 +208,23 @@ export class MouseEventManager {
    * - **Limitation**: When using a custom `targets` array with `recursive: false`, child objects
    *   not in the targets array will not be detected by raycasting, preventing parent ClickableGroups
    *   from receiving events even if they would be found during hierarchy traversal
+   *
+   * **Triangle Index:**
+   * With `useTriangleIndex: true`, the manager finds the hit triangle of a mesh with 128 triangles or more
+   * through a spatial index. The index costs initialization time and memory, and depends on the vertices:
+   *
+   * - **Initialization**: The first pointer event whose ray reaches the bounding sphere of a geometry builds
+   *   its index. The build blocks the main thread. Objects that share a geometry share its index
+   * - **Time slices**: {@link updateTriangleIndex} builds an index in short slices, without a long block
+   * - **Regeneration**: After a change of the vertex positions or of the vertex index, the index has to be
+   *   built again. Set `needsUpdate = true` on the changed attribute, or replace the attribute. The manager
+   *   detects both, tests without the index, and builds it again at the first test of the geometry that comes
+   *   500 ms or more after the test that detected the change
+   * - **Stale index**: Without `needsUpdate` or a call of {@link updateTriangleIndex}, the manager keeps testing the shape from before the change
+   * - **No regeneration**: Moving, rotating, or scaling an object or its parents, moving the camera, and
+   *   changing a material do not affect the index
+   * - **Not indexed**: Skinned meshes, instanced meshes, geometries with morph targets, meshes with a material
+   *   array, geometries with a draw range, and meshes with a custom `raycast` use the test without the index
    *
    * @example
    * ```typescript
@@ -202,6 +263,7 @@ export class MouseEventManager {
       viewport?: Vector4;
       targets?: Object3D[];
       recursive?: boolean;
+      useTriangleIndex?: boolean;
     },
   ) {
     this.camera = camera;
@@ -211,6 +273,7 @@ export class MouseEventManager {
     this.viewport = option?.viewport;
     this.recursive = option?.recursive ?? true;
     this.targets = option?.targets ?? this.scene.children;
+    this.useTriangleIndex = option?.useTriangleIndex ?? false;
 
     this.canvas = canvas;
 
@@ -337,7 +400,7 @@ export class MouseEventManager {
       return;
     }
 
-    const beforeOver = this.currentOver.get(pointerId) || [];
+    const beforeOver = this.currentOver.get(pointerId);
     this.currentOver.set(pointerId, []);
 
     for (const intersect of intersects) {
@@ -345,12 +408,12 @@ export class MouseEventManager {
       if (checked) break;
     }
 
-    beforeOver.forEach((btn) => {
-      const currentPointerOver = this.currentOver.get(pointerId) || [];
-      if (!currentPointerOver.includes(btn)) {
+    if (beforeOver === undefined) return;
+    for (const btn of beforeOver) {
+      if (!this.currentOver.get(pointerId)?.includes(btn)) {
         MouseEventManager.onButtonHandler(btn, "out", pointerId);
       }
-    });
+    }
   };
 
   /**
@@ -374,10 +437,11 @@ export class MouseEventManager {
   protected clearOver(pointerId?: number): void {
     if (pointerId !== undefined) {
       // Clear specific pointerId only
-      const pointerOver = this.currentOver.get(pointerId) || [];
-      pointerOver.forEach((over) => {
+      const pointerOver = this.currentOver.get(pointerId);
+      if (pointerOver === undefined) return;
+      for (const over of pointerOver) {
         MouseEventManager.onButtonHandler(over, "out", pointerId);
-      });
+      }
       this.currentOver.delete(pointerId);
     } else {
       // Clear all pointers (backward compatibility)
@@ -639,6 +703,10 @@ export class MouseEventManager {
    * Used internally by checkTarget() during object hierarchy traversal to identify
    * interactive objects among regular Three.js display objects.
    *
+   * @motivation The raycast traversal calls this guard for every object in the scene. It reads the
+   *             property directly, because V8 runs the `in` operator on a slow path when the
+   *             objects have many different shapes.
+   *
    * @see {@link IClickableObject3D} - Interface definition
    * @see {@link checkTarget} - Primary usage location
    *
@@ -648,15 +716,12 @@ export class MouseEventManager {
   private static implementsIClickableObject3D(
     arg: unknown,
   ): arg is IClickableObject3D<unknown> {
+    const handler = (arg as Partial<IClickableObject3D<unknown>> | null)
+      ?.interactionHandler;
     return (
-      arg !== null &&
-      typeof arg === "object" &&
-      "interactionHandler" in arg &&
-      arg.interactionHandler !== null &&
-      typeof arg.interactionHandler === "object" &&
-      "interactionScannable" in arg.interactionHandler &&
-      arg.interactionHandler.interactionScannable !== null &&
-      typeof arg.interactionHandler.interactionScannable === "boolean"
+      typeof handler === "object" &&
+      handler !== null &&
+      typeof handler.interactionScannable === "boolean"
     );
   }
 
@@ -680,13 +745,8 @@ export class MouseEventManager {
    * @private
    */
   private static implementsDepartedIClickableObject3D(arg: unknown): boolean {
-    return (
-      arg !== null &&
-      typeof arg === "object" &&
-      "model" in arg &&
-      arg.model !== null &&
-      typeof arg.model === "object"
-    );
+    const model = (arg as { model?: unknown } | null | undefined)?.model;
+    return typeof model === "object" && model !== null;
   }
 
   /**
@@ -781,13 +841,160 @@ export class MouseEventManager {
   }
 
   /**
+   * Determines whether checkTarget() reacts to an object when it reaches it.
+   *
+   * @remarks
+   * Objects with the deprecated `model` property count as reacting, because checkTarget() warns about them.
+   */
+  private static isCheckTargetReactive(object: Object3D): boolean {
+    return (
+      (MouseEventManager.implementsIClickableObject3D(object) &&
+        object.interactionHandler.interactionScannable) ||
+      MouseEventManager.implementsDepartedIClickableObject3D(object)
+    );
+  }
+
+  private static hasReactiveAncestor(object: Object3D): boolean {
+    for (let parent = object.parent; parent !== null; parent = parent.parent) {
+      if (MouseEventManager.isCheckTargetReactive(parent)) return true;
+    }
+    return false;
+  }
+
+  /**
+   * Predicts the return value of checkTarget() for a hit object without dispatching events.
+   */
+  private static endsIntersectSearch(object: Object3D): boolean {
+    let target = object;
+    while (true) {
+      if (
+        MouseEventManager.implementsIClickableObject3D(target) &&
+        target.interactionHandler.interactionScannable
+      ) {
+        return true;
+      }
+      if (target.parent === null || target.parent.type === "Scene") {
+        return false;
+      }
+      target = target.parent;
+    }
+  }
+
+  /**
+   * Collects the objects that need a raycast, in the order of the traversal.
+   *
+   * @param object - The object to examine, together with its descendants when `recursive` is true
+   * @param isReactiveChain - Whether an ancestor of the object reacts to checkTarget()
+   *
+   * @motivation checkTarget() discards a hit when nothing in the parent chain of the object reacts.
+   *             Leaving these objects out avoids work that otherwise grows with every decoration.
+   */
+  private collectCandidates(object: Object3D, isReactiveChain: boolean): void {
+    if (!reportsOnlyItself(object)) {
+      this.candidates.push(object);
+      this.candidateEntries.push(ENTRY_UNKNOWN);
+      return;
+    }
+
+    const isReactive =
+      isReactiveChain || MouseEventManager.isCheckTargetReactive(object);
+    if (isReactive && object.layers.test(this.raycaster.layers)) {
+      const entry = getBoundingSphereEntry(
+        object,
+        this.raycaster.ray,
+        this.spriteScaleSq,
+      );
+      if (entry !== ENTRY_MISSED) {
+        this.candidates.push(object);
+        this.candidateEntries.push(entry);
+      }
+    }
+
+    if (!this.recursive) return;
+    for (const child of object.children) {
+      this.collectCandidates(child, isReactive);
+    }
+  }
+
+  /**
+   * Raycasts the candidates and returns their unsorted hits in the order of the traversal.
+   *
+   * @motivation No hit behind the first interactive object is processed. Testing the candidate with the
+   *             nearest bounding sphere first gives a close far limit for all others. Its hits are still
+   *             added at its position in the traversal, because that order decides between equal distances.
+   */
+  private raycastCandidates(): Intersection[] {
+    const { candidates, candidateEntries } = this;
+    const intersects: Intersection[] = [];
+
+    let nearest = -1;
+    for (let i = 0; i < candidates.length; i++) {
+      if (
+        candidateEntries[i] !== ENTRY_UNKNOWN &&
+        (nearest === -1 || candidateEntries[i] < candidateEntries[nearest])
+      ) {
+        nearest = i;
+      }
+    }
+    const nearestHits: Intersection[] = [];
+    if (nearest !== -1) {
+      this.raycastCandidate(candidates[nearest], nearestHits);
+    }
+
+    for (let i = 0; i < candidates.length; i++) {
+      if (i === nearest) {
+        for (const hit of nearestHits) intersects.push(hit);
+      } else if (candidateEntries[i] <= this.raycaster.far) {
+        this.raycastCandidate(candidates[i], intersects);
+      }
+    }
+    return intersects;
+  }
+
+  /**
+   * Adds the hits of one candidate, and lowers `raycaster.far` to the closest hit that ends the search.
+   *
+   * @motivation A custom `raycast` can use the far limit in its own way, so it gets the original value.
+   */
+  private raycastCandidate(object: Object3D, intersects: Intersection[]): void {
+    const { raycaster } = this;
+    if (!reportsOnlyItself(object)) {
+      const limitedFar = raycaster.far;
+      raycaster.far = this.unlimitedFar;
+      // intersectObject() sorts the whole array that it receives, so it gets a separate one.
+      const { delegatedHits } = this;
+      raycaster.intersectObject(object, this.recursive, delegatedHits);
+      raycaster.far = limitedFar;
+      if (delegatedHits.length > 0) {
+        for (const hit of delegatedHits) intersects.push(hit);
+        delegatedHits.length = 0;
+      }
+      return;
+    }
+
+    const firstHit = intersects.length;
+    if (usesMeshRaycast(object)) {
+      raycastMesh(object, raycaster, intersects, this.useTriangleIndex);
+    } else {
+      object.raycast(raycaster, intersects);
+    }
+    if (
+      intersects.length > firstHit &&
+      MouseEventManager.endsIntersectSearch(object)
+    ) {
+      for (let i = firstHit; i < intersects.length; i++) {
+        raycaster.far = Math.min(raycaster.far, intersects[i].distance);
+      }
+    }
+  }
+
+  /**
    * Performs raycasting to detect object intersections and filters duplicate results.
    *
    * @param event - The pointer event containing screen coordinates
    * @returns Array of intersection results filtered by unique Object3D instances
    *
    * @description
-   * Wraps Three.js raycasting functionality to detect objects intersected by the pointer.
    * Converts screen coordinates to normalized device coordinates, performs raycasting
    * against configured targets, and filters results to prevent duplicate detections
    * from multi-face geometry intersections.
@@ -796,16 +1003,13 @@ export class MouseEventManager {
    * 1. Convert pointer coordinates to normalized device coordinates using ViewPortUtil
    * 2. Configure raycaster with camera and normalized coordinates
    * 3. Perform intersection testing against target objects
-   * 4. Filter results by Object3D UUID to eliminate duplicate face intersections
-   *
-   * **Duplicate Filtering:**
-   * Single Mesh objects with complex geometry can generate multiple intersection
-   * results when the ray hits multiple faces. UUID-based filtering ensures each
-   * Object3D appears only once in the results, using the closest intersection.
+   * 4. Sort the results by distance and keep the closest intersection of each Object3D
    *
    * @remarks
    * - Uses the configured targets array and recursive flag from constructor options
-   * - The recursive flag is passed directly to Three.js Raycaster.intersectObjects()
+   * - Hits that cannot reach an interactive object through the parent chain, and hits behind the
+   *   closest interactive object, can be missing from the results
+   * - The hit of a mesh has only the `distance`, `point`, and `object` properties
    * - Filtering preserves Z-order (closest to farthest) for proper event processing
    * - ViewPortUtil handles multi-viewport coordinate transformations when applicable
    * - Returns an empty array without raycasting when the normalized coordinates are not
@@ -828,22 +1032,42 @@ export class MouseEventManager {
       return [];
     }
     this.raycaster.setFromCamera(this.mouse, this.camera);
-    const intersects = this.raycaster.intersectObjects(
-      this.targets,
-      this.recursive,
-    );
 
-    // When the same object intersects multiple faces, extract only the first intersection
-    const uuidSet = new Set<string>();
-    const filteredIntersects = intersects.filter((intersect) => {
-      if (uuidSet.has(intersect.object.uuid)) {
-        return false;
+    this.unlimitedFar = this.raycaster.far;
+    this.spriteScaleSq = getSpriteScaleSq(this.camera);
+    let intersects: Intersection[];
+    try {
+      let checkedParent: Object3D | null = null;
+      let isReactiveChain = false;
+      for (const target of this.targets) {
+        // Targets usually share one parent, so its ancestors are searched once.
+        if (target.parent !== checkedParent) {
+          checkedParent = target.parent;
+          isReactiveChain = MouseEventManager.hasReactiveAncestor(target);
+        }
+        this.collectCandidates(target, isReactiveChain);
       }
-      uuidSet.add(intersect.object.uuid);
-      return true;
-    });
+      intersects = this.raycastCandidates();
+    } finally {
+      this.raycaster.far = this.unlimitedFar;
+      this.delegatedHits.length = 0;
+      this.candidates.length = 0;
+      this.candidateEntries.length = 0;
+    }
 
-    return filteredIntersects;
+    if (intersects.length < 2) return intersects;
+    intersects.sort((a, b) => a.distance - b.distance);
+
+    // When the same object intersects multiple faces, keep only the first intersection
+    const hitObjects = new Set<Object3D>();
+    let uniqueCount = 0;
+    for (const intersect of intersects) {
+      if (hitObjects.has(intersect.object)) continue;
+      hitObjects.add(intersect.object);
+      intersects[uniqueCount++] = intersect;
+    }
+    intersects.length = uniqueCount;
+    return intersects;
   }
 
   /**
