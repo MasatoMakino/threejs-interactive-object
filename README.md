@@ -379,7 +379,7 @@ animate();
 
 ## Requirements
 
-- Three.js (>= 0.126.0)
+- Three.js (>= 0.148.0)
 - WebGL-capable browser
 - For TypeScript projects: ES2022 or later
 
