@@ -29,7 +29,7 @@
   ],
   "peerDependencies": {
     "@masatomakino/raf-ticker": "0.5.1 - 0.7.x",
-    "three": ">=0.126.0 <1.0.0"
+    "three": ">=0.148.0 <1.0.0"
   },
   "devDependencies": {
     "@biomejs/biome": "2.6.11",

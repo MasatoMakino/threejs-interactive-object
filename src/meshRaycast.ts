@@ -59,12 +59,6 @@ export function raycastMesh(
   intersects: Intersection[],
   useTriangleIndex: boolean,
 ): void {
-  // Three.js versions without this method have no public way to read morphed or skinned vertices.
-  if (mesh.getVertexPosition === undefined) {
-    mesh.raycast(raycaster, intersects);
-    return;
-  }
-
   const { geometry, material } = mesh;
   if (material === undefined || !reachesSphere(mesh, raycaster)) return;
 
